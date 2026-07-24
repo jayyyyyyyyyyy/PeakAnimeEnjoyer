@@ -53,17 +53,15 @@ export async function revealReviews(
     })
     .eq("club_id", season.club_id)
 
-  const { count: reviewCount } = await supabase
-    .from("final_reviews")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
-    .eq("season_id", season.id)
+  const { data: reviewCountData } = await supabase.rpc(
+    "get_review_submission_count",
+    { p_season_id: season.id }
+  )
+
+  const reviewCount = reviewCountData ?? 0
 
   if (
     !memberCount ||
-    !reviewCount ||
     reviewCount < memberCount
   ) {
     throw new Error(
@@ -71,17 +69,21 @@ export async function revealReviews(
     )
   }
 
-  const { error: reviewsError } = await supabase
+  const { data: revealedReviews, error: reviewsError } = await supabase
     .from("final_reviews")
     .update({
       revealed: true,
     })
     .eq("season_id", season.id)
+    .select("id")
 
   if (reviewsError) {
-    throw new Error(
-      "Failed to reveal reviews."
-    )
+    console.error(reviewsError)
+    throw reviewsError
+  }
+
+  if ((revealedReviews?.length ?? 0) !== reviewCount) {
+    throw new Error("Failed to reveal every review.")
   }
 
   const { error: seasonUpdateError } = await supabase

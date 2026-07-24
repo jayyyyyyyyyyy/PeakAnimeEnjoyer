@@ -120,7 +120,7 @@ export function StartChallengeForm({
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 text-sm text-zinc-500">
+      <div className="flex items-center gap-2 text-base text-zinc-500">
         <Loader2 className="h-4 w-4 animate-spin" />
         Loading proposals...
       </div>
@@ -128,14 +128,14 @@ export function StartChallengeForm({
   }
 
   if (loadError) {
-    return <p className="text-sm text-red-400">{loadError}</p>
+    return <p className="text-base text-red-400">{loadError}</p>
   }
 
   return (
     <div className="space-y-5">
 
       <div>
-        <p className="mb-2 text-xs text-white/50">Challenge method</p>
+        <p className="mb-2 text-base text-white/50">Challenge method</p>
 
         <div className="flex flex-wrap gap-2">
           <button
@@ -147,7 +147,7 @@ export function StartChallengeForm({
               border border-pink-500/20
               bg-pink-500/10
               px-4 py-2
-              text-sm font-medium text-pink-300
+              text-base font-medium text-pink-300
               transition-all duration-300
               hover:bg-pink-500/15
             "
@@ -159,7 +159,7 @@ export function StartChallengeForm({
           <button
             type="button"
             onClick={() => setUseCustom(true)}
-            className={`rounded-xl border px-4 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-xl border px-4 py-2 text-base font-medium transition-colors ${
               useCustom
                 ? "border-pink-500/40 bg-pink-500/10 text-pink-300"
                 : "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white"
@@ -180,14 +180,14 @@ export function StartChallengeForm({
               border border-white/10
               bg-[#090B14]
               px-4 py-3
-              text-sm text-white
+              text-base text-white
               placeholder:text-zinc-500
               focus:border-pink-500 focus:outline-none
             "
           />
         ) : (
           method && (
-            <p className="mt-3 text-sm text-white">
+            <p className="mt-3 text-base text-white">
               {method}
             </p>
           )
@@ -195,7 +195,7 @@ export function StartChallengeForm({
       </div>
 
       <div>
-        <p className="mb-2 text-xs text-white/50">Winner</p>
+        <p className="mb-2 text-base text-white/50">Winner</p>
 
         <div className="space-y-2">
           {proposals.map((proposal) => (
@@ -216,10 +216,10 @@ export function StartChallengeForm({
                 className="accent-pink-500"
               />
               <div>
-                <p className="text-sm font-medium text-white">
+                <p className="text-base font-medium text-white">
                   {proposal.anime_title}
                 </p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-base text-zinc-500">
                   proposed by {proposal.username}
                 </p>
               </div>
@@ -229,7 +229,7 @@ export function StartChallengeForm({
       </div>
 
       <div>
-        <p className="mb-2 text-xs text-white/50">
+        <p className="mb-2 text-base text-white/50">
           Notes (optional)
         </p>
 
@@ -243,7 +243,7 @@ export function StartChallengeForm({
             border border-white/10
             bg-[#090B14]
             px-4 py-3
-            text-sm text-white
+            text-base text-white
             placeholder:text-zinc-500
             focus:border-pink-500 focus:outline-none
           "
@@ -257,7 +257,7 @@ export function StartChallengeForm({
           w-full rounded-xl
           bg-gradient-to-r from-pink-500 to-fuchsia-500
           p-3
-          text-sm font-semibold text-white
+          text-base font-semibold text-white
           transition-all duration-300
           hover:scale-[1.01]
           disabled:opacity-60
@@ -267,7 +267,7 @@ export function StartChallengeForm({
       </button>
 
       {submitError && (
-        <p className="text-sm text-red-400">{submitError}</p>
+        <p className="text-base text-red-400">{submitError}</p>
       )}
     </div>
   )

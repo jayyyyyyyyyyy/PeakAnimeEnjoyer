@@ -40,12 +40,12 @@ export function ClubProgressCard({
                     {member.username}
                   </p>
 
-                  <p className={`text-xs ${status.color}`}>
+                  <p className={`text-base ${status.color}`}>
                     {status.emoji} {status.label}
                   </p>
                 </div>
 
-                <span className="text-sm font-semibold text-pink-400">
+                <span className="text-base font-semibold text-pink-400">
                   {member.episodes_watched} / {seasonGoal}
                 </span>
               </div>

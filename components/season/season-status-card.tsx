@@ -2,6 +2,7 @@ import type {
   AnimeProposal,
   InterestVote,
   Membership,
+  EpisodeProgress,
   Season,
   SeasonChallenge,
 } from "@/lib/types/club"
@@ -22,6 +23,7 @@ interface SeasonStatusCardProps {
   challenge: SeasonChallenge | null
 
   interestVote: InterestVote | null
+  progress: EpisodeProgress | null
   voteScore: number
   setVoteScore: (score: number) => void
 
@@ -35,6 +37,7 @@ interface SeasonStatusCardProps {
 
   handleStartChallenge: () => void
   handleSubmitInterestVote: () => void
+  handleSkipInterestVote: () => void
   handleFinishInterestVoting: () => void
 }
 
@@ -81,12 +84,35 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
           voteScore={props.voteScore}
           setVoteScore={props.setVoteScore}
           handleSubmitInterestVote={props.handleSubmitInterestVote}
+          handleSkipInterestVote={props.handleSkipInterestVote}
           isSubmittingVote={props.isSubmittingVote}
           voteError={props.voteError}
+        />
+      )
+
+    case "ACTIVE":
+      if (props.interestVote || (props.progress?.episodes_watched ?? 0) > 0) {
+        return null
+      }
+
+      return (
+        <InterestVotingCard
+          season={props.season}
+          interestVote={props.interestVote}
+          voteScore={props.voteScore}
+          setVoteScore={props.setVoteScore}
+          handleSubmitInterestVote={props.handleSubmitInterestVote}
+          handleSkipInterestVote={props.handleSkipInterestVote}
+          isSubmittingVote={props.isSubmittingVote}
+          voteError={props.voteError}
+        />
+      )
+
+    case "FINISHED":
+      return (
+        <EmptySeasonCard
+          clubId={props.season.club_id}
           isOwner={props.membership.role === "OWNER"}
-          isFinishingVoting={props.isFinishingVoting}
-          finishVotingError={props.finishVotingError}
-          handleFinishInterestVoting={props.handleFinishInterestVoting}
         />
       )
 

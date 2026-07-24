@@ -59,6 +59,21 @@ function mapAniListResult(raw: any): AnimeResult {
   }
 }
 
+function normalizeSearchValue(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]/g, "")
+}
+
+function matchesSearchQuery(anime: AnimeResult, query: string): boolean {
+  return normalizeSearchValue(anime.title).includes(
+    normalizeSearchValue(query)
+  )
+}
+
+
 async function fetchWithRetry(
   url: string,
   init: RequestInit,
@@ -107,12 +122,17 @@ export function AnimeProposalForm({
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const searchRequestRef = useRef(0)
 
   useEffect(() => {
     if (debounceRef.current) clearTimeout(debounceRef.current)
 
-    if (query.trim().length < 2) {
+    const searchTerm = query.trim()
+    const requestId = ++searchRequestRef.current
+
+    if (searchTerm.length < 2) {
       setResults([])
+      setIsSearching(false)
       return
     }
 
@@ -132,8 +152,8 @@ export function AnimeProposalForm({
             body: JSON.stringify({
               query: ANILIST_QUERY,
               variables: {
-                search: query.trim(),
-                perPage: 8,
+                search: searchTerm.slice(0, 3),
+                perPage: 25,
               },
             }),
           }
@@ -146,14 +166,24 @@ export function AnimeProposalForm({
         const json = await response.json()
         const media = json.data?.Page?.media ?? []
 
-        setResults(media.map(mapAniListResult))
+        if (requestId === searchRequestRef.current) {
+          setResults(
+            media.map(mapAniListResult).filter((anime: AnimeResult) =>
+              matchesSearchQuery(anime, searchTerm)
+            )
+          )
+        }
       } catch {
-        setSearchError(
-          "The anime database is temporarily unavailable. Try again in a moment."
-        )
-        setResults([])
+        if (requestId === searchRequestRef.current) {
+          setSearchError(
+            "The anime database is temporarily unavailable. Try again in a moment."
+          )
+          setResults([])
+        }
       } finally {
-        setIsSearching(false)
+        if (requestId === searchRequestRef.current) {
+          setIsSearching(false)
+        }
       }
     }, 500)
 
@@ -200,7 +230,7 @@ export function AnimeProposalForm({
 
   return (
     <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
-      <p className="mb-3 text-xs text-white/50">
+      <p className="mb-3 text-base text-white/50">
         Propose an anime
       </p>
 
@@ -225,7 +255,7 @@ export function AnimeProposalForm({
             pl-11
             pr-4
 
-            text-sm
+            text-base
             text-white
 
             placeholder:text-zinc-500
@@ -239,18 +269,18 @@ export function AnimeProposalForm({
       </div>
 
       {isSearching && (
-        <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500">
+        <div className="mt-4 flex items-center gap-2 text-base text-zinc-500">
           <Loader2 className="h-3 w-3 animate-spin" />
           Searching...
         </div>
       )}
 
       {searchError && (
-        <p className="mt-4 text-xs text-red-400">{searchError}</p>
+        <p className="mt-4 text-base text-red-400">{searchError}</p>
       )}
 
       {submitError && (
-        <p className="mt-4 text-xs text-red-400">{submitError}</p>
+        <p className="mt-4 text-base text-red-400">{submitError}</p>
       )}
 
       {results.length > 0 && (
@@ -289,10 +319,10 @@ export function AnimeProposalForm({
               </div>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-white">
+                <p className="truncate text-base font-medium text-white">
                   {anime.title}
                 </p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-base text-zinc-500">
                   {anime.year ?? "—"} · {anime.episodes ?? "?"} eps
                 </p>
               </div>
@@ -318,7 +348,7 @@ export function AnimeProposalForm({
                   px-3
                   py-2
 
-                  text-xs
+                  text-base
                   font-semibold
                   text-white
 

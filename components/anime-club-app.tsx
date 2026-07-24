@@ -8,6 +8,7 @@ import { SeasonScreen } from "@/components/screens/season-screen"
 import { HallOfFameScreen } from "@/components/screens/hall-of-fame-screen"
 import { ProfileScreen } from "@/components/screens/profile-screen"
 import { ActionModal } from "@/components/action-modal"
+import { HistoryScreen } from "@/components/screens/history-screen"
 import type {
   AnimeProposal,
   AppNotification,
@@ -91,7 +92,7 @@ export default function AnimeClubApp({
       />
 
       <div className="min-h-screen flex-1">
-        <div className="mx-auto max-w-lg lg:max-w-5xl lg:px-8">
+        <div className="mx-auto max-w-lg lg:max-w-7xl lg:px-10">
 
           {activeTab === "home" && (
             <HomeScreen
@@ -115,6 +116,10 @@ export default function AnimeClubApp({
 
           {activeTab === "hall" && (
             <HallOfFameScreen rankings={hallOfFameRankings} />
+          )}
+
+          {activeTab === "history" && (
+            <HistoryScreen clubId={club.id} />
           )}
 
           {activeTab === "profile" && (

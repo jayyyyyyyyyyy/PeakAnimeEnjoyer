@@ -16,8 +16,8 @@ export async function submitInterestVote(
     throw new Error("Unauthorized")
   }
 
-  if (!Number.isInteger(score) || score < 1 || score > 10) {
-    throw new Error("Score must be between 1 and 10")
+  if (!Number.isInteger(score) || score < 0 || score > 10) {
+    throw new Error("Score must be between 0 and 10")
   }
 
   const { data: season } = await supabase
@@ -30,7 +30,10 @@ export async function submitInterestVote(
     throw new Error("Season not found")
   }
 
-  if (season.status !== "INTEREST_VOTING") {
+  if (
+    season.status !== "INTEREST_VOTING" &&
+    season.status !== "ACTIVE"
+  ) {
     throw new Error("Season is not accepting interest votes")
   }
 

@@ -2,12 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server"
 
-export async function createSeason(
-  clubId: string,
-  minimumEpisodes: number,
-  durationDays: number,
-  title?: string
-) {
+const DEFAULT_MINIMUM_EPISODES = 12
+const DEFAULT_DURATION_DAYS = 30
+
+export async function createSeason(clubId: string) {
+  const minimumEpisodes = DEFAULT_MINIMUM_EPISODES
+  const durationDays = DEFAULT_DURATION_DAYS
   const supabase = await createClient()
 
   const {
@@ -49,8 +49,7 @@ export async function createSeason(
     )
   }
 
-  const seasonTitle =
-    title?.trim() || `Season ${Date.now()}`
+  const seasonTitle = `Season ${Date.now()}`
 
   const deadline = new Date(
     Date.now() + durationDays * 24 * 60 * 60 * 1000

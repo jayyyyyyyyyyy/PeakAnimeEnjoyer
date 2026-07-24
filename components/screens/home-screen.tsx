@@ -186,6 +186,20 @@ async function handleFinishInterestVoting() {
     }
   }
 
+  async function handleSkipInterestVote() {
+    if (!season?.id) return
+    setVoteError(null)
+    setIsSubmittingVote(true)
+    try {
+      await submitInterestVote(season.id, 0)
+      router.refresh()
+    } catch (error) {
+      setVoteError(error instanceof Error ? error.message : "Unable to skip interest vote.")
+    } finally {
+      setIsSubmittingVote(false)
+    }
+  }
+
   async function handleSaveProgress() {
     try {
       await updateEpisodeProgress(
@@ -333,9 +347,10 @@ const daysRemaining = season?.deadline
     />
   )
 )}
-      
 
-      {season?.status === "REVEALED" && challenge && (
+      {season?.status === "REVEALED" &&
+        !reviewSummary.revealed &&
+        challenge && (
         <div className="glass rounded-2xl p-4 border border-yellow-500/30">
           <p className="text-xs text-white/50 mb-2">
             Challenge Winner
@@ -360,7 +375,7 @@ const daysRemaining = season?.deadline
         </div>
       )}
 
-      <div className="lg:grid lg:grid-cols-[1fr_380px] lg:gap-6 lg:items-start">
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start">
 
         <div className="space-y-6">
           <SeasonStatusCard
@@ -372,6 +387,7 @@ const daysRemaining = season?.deadline
             memberCount={memberCount}
             challenge={challenge}
             interestVote={interestVote}
+            progress={progress}
             voteScore={voteScore}
             setVoteScore={setVoteScore}
             isStartingChallenge={isStartingChallenge}
@@ -382,6 +398,7 @@ const daysRemaining = season?.deadline
             finishVotingError={finishVotingError}
             handleStartChallenge={handleStartChallenge}
             handleSubmitInterestVote={handleSubmitInterestVote}
+            handleSkipInterestVote={handleSkipInterestVote}
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 

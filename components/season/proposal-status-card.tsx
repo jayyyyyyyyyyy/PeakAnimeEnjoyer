@@ -26,7 +26,7 @@ export function ProposalStatusCard({
     <>
       {proposal ? (
         <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
-          <p className="mb-2 text-xs text-white/50">
+          <p className="mb-2 text-base text-white/50">
             Your Proposal
           </p>
 
@@ -34,7 +34,7 @@ export function ProposalStatusCard({
             {proposal.anime?.title}
           </h2>
 
-          <p className="text-sm text-white/60">
+          <p className="text-base text-white/60">
             Waiting for the challenge phase.
           </p>
         </div>
@@ -43,7 +43,7 @@ export function ProposalStatusCard({
       )}
 
       <div className="mt-4 rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
-        <p className="mb-2 text-xs text-white/50">
+        <p className="mb-2 text-base text-white/50">
           Proposal Progress
         </p>
 
@@ -51,7 +51,7 @@ export function ProposalStatusCard({
           {proposalCount} / {memberCount}
         </h2>
 
-        <p className="text-sm text-white/60">
+        <p className="text-base text-white/60">
           Members submitted a proposal
         </p>
       </div>
@@ -92,7 +92,7 @@ export function ProposalStatusCard({
         )}
 
       {startError && (
-        <p className="mt-3 text-sm text-red-300">
+        <p className="mt-3 text-base text-red-300">
           {startError}
         </p>
       )}

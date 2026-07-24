@@ -44,14 +44,14 @@ export function AnimeCard({
           {season.anime.title}
         </h2>
 
-        <p className="text-sm text-white/60 mb-4">
+        <p className="text-base text-white/60 mb-4">
           Selected Anime
         </p>
 
         <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-white/70">
+              <p className="text-base text-white/70">
                 Total Episodes
               </p>
 
@@ -61,7 +61,7 @@ export function AnimeCard({
             </div>
 
             <div className="text-right">
-              <p className="text-sm text-white/70">
+              <p className="text-base text-white/70">
                 Season Goal
               </p>
 
@@ -75,7 +75,7 @@ export function AnimeCard({
         {season.status === "ACTIVE" && (
           <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4 mt-4">
             <div className="flex items-center justify-between mb-3">
-              <span className="text-sm text-white/70">
+              <span className="text-base text-white/70">
                 Your Progress
               </span>
 

@@ -5,15 +5,11 @@ import { createSeason } from "@/app/actions/seasons"
 
 export default function CreateSeasonPage() {
   const [clubId, setClubId] = useState("")
-  const [title, setTitle] = useState("")
   const [message, setMessage] = useState("")
 
   async function handleCreate() {
     try {
-      const season = await createSeason(
-        clubId,
-        title
-      )
+      const season = await createSeason(clubId)
 
       setMessage(
         `Season created: ${season.title}`
@@ -42,14 +38,6 @@ export default function CreateSeasonPage() {
         }
       />
 
-      <input
-        className="border p-2"
-        placeholder="Season title (optional)"
-        value={title}
-        onChange={(e) =>
-          setTitle(e.target.value)
-        }
-      />
 
       <button
         onClick={handleCreate}

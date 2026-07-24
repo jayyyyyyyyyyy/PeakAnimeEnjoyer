@@ -1,6 +1,6 @@
 "use client"
 
-import { Home, Tv, Plus, Trophy, User } from "lucide-react"
+import { Home, Tv, Plus, Trophy, User, History } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface BottomNavProps {
@@ -14,6 +14,7 @@ const tabs = [
   { id: "season", icon: Tv, label: "Season" },
   { id: "action", icon: Plus, label: "Action", isCenter: true },
   { id: "hall", icon: Trophy, label: "Hall" },
+  { id: "history", icon: History, label: "History" },
   { id: "profile", icon: User, label: "Profile" },
 ]
 

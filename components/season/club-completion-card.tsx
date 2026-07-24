@@ -38,7 +38,7 @@ export function ClubCompletionCard({
         />
       </div>
 
-      <div className="flex justify-between text-sm text-white/60">
+      <div className="flex justify-between text-base text-white/60">
         <span>
           {totalWatched} / {totalGoal} Episodes
         </span>
@@ -83,7 +83,7 @@ export function ClubCompletionCard({
           </button>
 
           {!everyoneFinished && (
-            <p className="mt-2 text-center text-xs text-white/40">
+            <p className="mt-2 text-center text-base text-white/40">
               Every member must reach the season goal first.
             </p>
           )}

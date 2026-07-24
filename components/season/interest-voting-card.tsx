@@ -7,13 +7,10 @@ interface InterestVotingCardProps {
   voteScore: number
   setVoteScore: (score: number) => void
   handleSubmitInterestVote: () => void
+  handleSkipInterestVote: () => void
   isSubmittingVote: boolean
   voteError: string | null
 
-  isOwner: boolean
-  isFinishingVoting: boolean
-  finishVotingError: string | null
-  handleFinishInterestVoting: () => void
 }
 
 export function InterestVotingCard({
@@ -22,17 +19,14 @@ export function InterestVotingCard({
   voteScore,
   setVoteScore,
   handleSubmitInterestVote,
+  handleSkipInterestVote,
   isSubmittingVote,
   voteError,
-  isOwner,
-  isFinishingVoting,
-  finishVotingError,
-  handleFinishInterestVoting,
 }: InterestVotingCardProps) {
   return (
     <div className="space-y-3">
       <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
-        <p className="mb-2 text-xs text-white/50">
+        <p className="mb-2 text-base text-white/50">
           Interest Vote
         </p>
 
@@ -52,7 +46,7 @@ export function InterestVotingCard({
             </h2>
 
             {interestVote ? (
-              <p className="text-sm text-white/60">
+              <p className="text-base text-white/60">
                 Your current interest score is{" "}
                 <span className="font-bold text-pink-400">
                   {interestVote.score}/10
@@ -60,7 +54,7 @@ export function InterestVotingCard({
                 .
               </p>
             ) : (
-              <p className="text-sm text-white/60">
+              <p className="text-base text-white/60">
                 Rate how much you want to watch this anime with the club.
               </p>
             )}
@@ -72,7 +66,7 @@ export function InterestVotingCard({
                     key={score}
                     onClick={() => setVoteScore(score)}
                     className={cn(
-                      "h-10 rounded-xl border text-sm font-bold transition-colors",
+                      "h-10 rounded-xl border text-base font-bold transition-colors",
                       voteScore === score
                         ? "border-pink-500 bg-gradient-to-r from-pink-500 to-fuchsia-500 text-white"
                         : "border-white/10 bg-white/5 text-white/70"
@@ -96,15 +90,12 @@ export function InterestVotingCard({
                 disabled:cursor-not-allowed disabled:opacity-60
               "
             >
-              {isSubmittingVote
-                ? "Saving Vote..."
-                : interestVote
-                  ? "Update Vote"
-                  : "Submit Vote"}
+              {isSubmittingVote ? "Saving Vote..." : "Submit Vote"}
             </button>
+            <button onClick={handleSkipInterestVote} disabled={isSubmittingVote} className="mt-2 w-full rounded-xl border border-white/15 p-3 font-bold text-white/70 disabled:opacity-60">Skip</button>
 
             {voteError && (
-              <p className="mt-3 text-sm text-red-300">
+              <p className="mt-3 text-base text-red-300">
                 {voteError}
               </p>
             )}
@@ -115,39 +106,13 @@ export function InterestVotingCard({
               No anime selected yet
             </h2>
 
-            <p className="text-sm text-white/60">
+            <p className="text-base text-white/60">
               Ask the owner to check the challenge result.
             </p>
           </>
         )}
       </div>
 
-      {isOwner && (
-        <>
-          <button
-            onClick={handleFinishInterestVoting}
-            disabled={isFinishingVoting}
-            className="
-              w-full rounded-xl
-              bg-gradient-to-r from-pink-500 to-fuchsia-500
-              p-3
-              font-bold text-white
-              transition-all duration-300
-              disabled:cursor-not-allowed disabled:opacity-60
-            "
-          >
-            {isFinishingVoting
-              ? "Starting Season..."
-              : "Finish Voting & Start Season"}
-          </button>
-
-          {finishVotingError && (
-            <p className="text-sm text-red-300">
-              {finishVotingError}
-            </p>
-          )}
-        </>
-      )}
     </div>
   )
 }

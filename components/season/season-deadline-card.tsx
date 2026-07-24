@@ -15,7 +15,7 @@ export function SeasonDeadlineCard({
         </div>
 
         <div>
-          <p className="text-sm text-white/60">
+          <p className="text-base text-white/60">
             Time Remaining
           </p>
 
