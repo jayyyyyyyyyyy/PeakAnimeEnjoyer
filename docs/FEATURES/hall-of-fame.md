@@ -1,67 +1,34 @@
-# Hall Of Fame
+# Hall of Fame
 
 ## Goal
 
-The Hall Of Fame keeps track of every anime watched by the club.
+The Hall of Fame is the club's permanent memory: a record of every anime the
+club has watched, ranked across categories. It turns individual seasons into a
+lasting shared history.
 
-It becomes the permanent memory of the club.
+**Status:** implemented (real data — no mock rankings).
 
----
+## Rankings
 
-# Status
+One ranking per category, eight in total:
 
-Implemented.
-
-The Hall Of Fame is calculated from revealed final reviews and finished seasons.
-
-Mock rankings have been removed.
-
----
-
-# Rankings
-
-Overall
-
-Story
-
-Visuals
-
-Characters
-
-Soundtrack
-
-World Building
-
-Pacing
-
+Overall · Story · Visuals · Characters · Soundtrack · World Building · Pacing ·
 Emotional Impact
 
----
+## How rankings are computed
 
-# Ranking Calculation
+Computed in `lib/hall-of-fame/build-rankings.ts`, fed by `getClubContext`:
 
-Every ranking is calculated from submitted reviews.
+1. Take all **finished** seasons for the club.
+2. Take their **revealed** `final_reviews` only.
+3. For each season/anime, average each category across all its revealed
+   reviews.
+4. Rank anime per category by their average; ties break by review count.
 
-Only revealed seasons are included.
+Because it is derived on read (not stored), the Hall of Fame always reflects the
+current set of revealed results — see [../DECISIONS.md](../DECISIONS.md).
 
-Each anime receives category averages across all revealed reviews for that season.
+## Future statistics
 
-Ties are sorted by review count.
-
----
-
-# Future Statistics
-
-Highest Rated Anime
-
-Lowest Rated Anime
-
-Most Divisive Anime
-
-Most Consistent Anime
-
-Highest Emotional Impact
-
-Longest Anime Watched
-
-Average Club Score
+Highest / lowest rated anime, most divisive, most consistent, highest emotional
+impact, longest anime watched, and club average score over time.

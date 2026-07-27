@@ -2,146 +2,83 @@
 
 ## Goal
 
-The Review System allows every club member to rate and review the selected anime after completing the season.
+After the club finishes watching, every member rates and reviews the anime. The
+point is not only to collect opinions but to build meaningful, comparable
+statistics for the club over time (which feed the Hall of Fame and Profiles).
 
-The objective is not only to collect opinions, but also to build meaningful statistics for the club over time.
+**Status:** implemented.
 
----
+## Categories
 
-# Status
-
-Implemented.
-
-Reviews are submitted during REVIEW, locked after confirmation, hidden while waiting, and revealed by the owner when all members have submitted.
-
-Reveal marks reviews visible and moves the season to FINISHED.
-
----
-# Review Categories
-
-Every review contains the following scores:
+Each review scores seven categories, **1–10**:
 
 - 📖 Story
 - 👥 Characters
-- 🎨 Visuals
+- 🎨 Visuals *(stored in the `animation` column — see [../DECISIONS.md](../DECISIONS.md))*
 - 🎵 Soundtrack
 - 🌍 World Building
 - ⚡ Pacing
 - ❤️ Emotional Impact
 
-Each category is rated from **1 to 10**.
+## Overall score
 
----
+Computed **on the server** as the average of the seven category scores
+(`submitReview` in `app/actions/submit-review.ts`). The user never enters it.
+This prevents manipulation and keeps the number consistent.
 
-# Overall Score
+## Written review
 
-The overall score is automatically calculated.
+Optional free text, **max 1000 characters** (enforced in the action and by a DB
+`check` constraint).
 
-The user never inserts it manually.
+## Flow
 
-Formula:
-
-Overall = Average of all category scores.
-
----
-
-# Written Review
-
-The written review is optional.
-
-Maximum length:
-
-1000 characters.
-
----
-
-# Review Flow
-
+```
 ACTIVE
+  │  owner finishes the season (everyone watched enough)
+  ▼
+REVIEW
+  │  each member submits one review → row is LOCKED, hidden from others
+  ▼
+(all members submitted)
+  │  owner reveals
+  ▼
+FINISHED   reviews visible to the whole club; Hall of Fame updated
+```
 
-↓
+### Locked on submit
 
-Owner finishes season
+`submitReview` inserts the review with `locked = true`. Scores and text cannot
+be edited afterwards; a confirmation dialog is shown before submitting. A second
+submission by the same member is rejected.
 
-↓
+### Hidden until reveal
 
-Season becomes REVIEW
+While in `REVIEW`, a member can see only their own review. RLS enforces this:
+other members' `final_reviews` rows are readable only when `revealed = true`
+(the club owner can always read them, to know when everyone has submitted).
 
-↓
+### Reveal
 
-Members submit reviews
+`reveal-reviews.ts::revealReviews` — owner only. It checks (via the
+`get_review_submission_count` RPC) that every member has submitted, sets all the
+season's reviews `revealed = true`, and moves the season straight to
+`FINISHED`.
 
-↓
+## Reveal screen
 
-Reviews become LOCKED
+Once revealed, every member sees the season averages — Overall plus each of the
+seven categories — followed by all individual reviews. Averages are computed in
+`getClubContext` (`calculateReviewAverages`).
 
-↓
+## Data
 
-Waiting phase
+Table `final_reviews`: seven `1–10` category integers, a `numeric(4,2)`
+`overall`, optional `review` text, `locked`, `revealed`, one row per user per
+season. See [../DATABASE.md](../DATABASE.md).
 
-↓
+## Future extensions
 
-Owner reveals reviews
-
-↓
-
-Season becomes FINISHED
-
----
-
-# Locked Reviews
-
-Once a review has been submitted:
-
-- ratings cannot be edited
-- written review cannot be edited
-
-Before submission a confirmation dialog is shown.
-
----
-
-# Reveal
-
-Reviews remain hidden until every member has submitted one.
-
-Only the owner can reveal them.
-
----
-
-# Reveal Screen
-
-After reveal, every member can see:
-
-- Overall Score
-- Average Story
-- Average Visuals
-- Average Characters
-- Average Soundtrack
-- Average World Building
-- Average Pacing
-- Average Emotional Impact
-
-Below the statistics all reviews become visible.
-
----
-
-# Future Extensions
-
-Possible future additions:
-
-- Spoiler tag
-
-- Like reviews
-
-- Comment reviews
-
-- Review badges
-
-- Best Reviewer
-
-- Most Generous Reviewer
-
-- Most Critical Reviewer
-
-- AI-generated summary of club opinions
-
+Spoiler tags, likes and comments on revealed reviews, reviewer badges
+(Best / Most Generous / Most Critical Reviewer), and an AI-generated summary of
+the club's collective opinion.

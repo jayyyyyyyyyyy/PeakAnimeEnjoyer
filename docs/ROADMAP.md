@@ -1,55 +1,78 @@
-# PeakAnimeEnjoyer Roadmap
+# Roadmap
 
----
+## Original vision
 
-# Release 0.2
+PeakAnimeEnjoyer is not an anime tracker — it is a place where **groups of
+friends discover, watch and review anime together**. The release plan was
+conceived as a steady build-up from core architecture to a public beta, with
+every release adding one coherent slice of the shared experience.
 
-## Architecture
+The originally planned release arc:
 
-- [x] Remove any
-- [x] Review Flow
-- [x] Waiting Screen
-- [x] Confirmation Dialog
-- [x] Reveal Screen
-- [x] Home Refactoring
+| Release | Theme |
+| --- | --- |
+| 0.2 | Architecture cleanup |
+| 0.3 | Review flow |
+| 0.4 | Reveal |
+| 0.5 | Hall of Fame |
+| 0.6 | Profiles |
+| 0.7 | Notifications |
+| 0.8 | Achievements |
+| 1.0 | Public beta |
 
----
+## Current status
 
-# Release 0.3
+The core loop is implemented end-to-end:
 
-## Hall Of Fame
+- ✅ **Architecture** — domain logic in `lib/`, one server action per
+  operation, single `getClubContext` read path, `any` removed.
+- ✅ **Season lifecycle** — full state machine from proposal to finished,
+  including challenge, interest voting (with auto-start), progress tracking.
+- ✅ **Review system** — scoring, server-computed overall, lock on submit,
+  hidden-until-reveal, owner reveal.
+- ✅ **Hall of Fame** — real rankings across all 8 categories, derived from
+  revealed reviews of finished seasons.
+- ✅ **Profiles** — statistics, badges, anime taste (all derived from real
+  data).
+- ✅ **Notifications** — in-app contextual prompts (season started, review
+  available, reveal ready).
 
-- [x] Best Story
-- [x] Best Visuals
-- [x] Best Soundtrack
-- [x] Best Characters
-- [x] Best World Building
-- [x] Best Overall
-- [x] Best Pacing
-- [x] Best Emotional Impact
+In progress / rough edges: dashboard layout, season-history detail polish, and
+the `season_challenges` schema/code reconciliation (see
+[DECISIONS.md](./DECISIONS.md)).
 
----
+## Future ideas
 
-# Release 0.4
+These are candidate directions, not commitments — grouped by theme. Pick the
+ones that most reinforce the "watch together" philosophy.
 
-## Profiles
+### Achievements & recognition (planned 0.8)
+- Club-level badges: Best Reviewer, Most Generous / Most Critical Reviewer,
+  Best Scout (most winning proposals).
+- Streaks and milestones (seasons completed, episodes watched together).
 
-- [x] Statistics
-- [x] Badges
-- [x] Anime Taste
+### Deeper reviews
+- Spoiler tags on written reviews.
+- Like / comment on revealed reviews.
+- AI-generated summary of the club's collective opinion for a season.
 
----
+### Richer Hall of Fame
+- Highest / lowest rated, most divisive, most consistent anime.
+- Longest anime watched, highest emotional impact, club average over time.
+- Per-category trends across seasons.
 
-# Release 0.5
+### Profiles & taste
+- Watching history and favourite-genre analysis (needs genres on `anime`).
+- Profile editing (avatar, bio).
+- Advanced, cross-club achievements.
 
-## Notifications
+### Notifications & presence
+- Persistent notification centre with read/unread state.
+- Push, email and Discord integrations.
+- Deadline reminders driven by `seasons.deadline`.
 
-- [x] Season Started
-- [x] Review Available
-- [x] Reveal Ready
-
----
-
-# Release 1.0
-
-Public Beta
+### Product & scale
+- Multiple concurrent or scheduled seasons per club.
+- Public/discoverable clubs and an onboarding flow.
+- Reconcile the challenge model and support richer challenge formats.
+- A test suite (none exists today) to lock in the domain rules in `lib/`.

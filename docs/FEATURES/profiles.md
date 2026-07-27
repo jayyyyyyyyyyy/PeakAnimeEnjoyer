@@ -1,85 +1,47 @@
 # Profiles
 
-Every member has a personal profile.
+Every member has a profile within a club, summarising their participation and
+taste. All figures are **derived from real club data** — no mock values, no
+separate stats table.
 
----
+**Status:** implemented. Computed in `lib/profile/build-profile-stats.ts` via
+`getClubContext`.
 
-# Status
+## Statistics
 
-Implemented.
+- Review Count
+- Proposal Count
+- Winning Proposal Count
+- Club Rank *(among members)*
+- Average scores: Overall, Story, Visuals, Characters, Soundtrack, World
+  Building, Pacing, Emotional Impact
 
-Profiles use real club data instead of mock data.
+Averages are drawn from the member's **revealed** reviews.
 
----
+## Anime Taste
 
-# Implemented Statistics
+Derived from the member's review category averages (not from genres, which the
+`anime` model doesn't reliably store yet — see [../DECISIONS.md](../DECISIONS.md)).
+It surfaces:
 
-Review Count
+- a **Taste Label**
+- **Strongest Category** (rates highest)
+- **Strictest Category** (rates lowest)
+- **Average Score**
 
-Proposal Count
+## Badges
 
-Winning Proposal Count
+Derived from reviews, proposals and winning proposals:
 
-Club Rank
+| Badge | Earned for |
+| --- | --- |
+| Reviewer | Submitting reviews |
+| Club Voice | Being active in reviews |
+| Taste Maker | Winning proposals |
+| Scout | Proposing anime |
+| High Standards | A strict scoring profile |
 
-Average Overall Score
+## Future
 
-Average Story
-
-Average Visuals
-
-Average Characters
-
-Average Soundtrack
-
-Average World Building
-
-Average Pacing
-
-Average Emotional Impact
-
----
-
-# Anime Taste
-
-Anime Taste is derived from revealed review averages.
-
-It shows:
-
-Taste Label
-
-Strongest Category
-
-Strictest Category
-
-Average Score
-
-No genre table is required yet.
-
----
-
-# Implemented Badges
-
-Reviewer
-
-Club Voice
-
-Taste Maker
-
-Scout
-
-High Standards
-
-Badges are derived from existing reviews, proposals and winning proposals.
-
----
-
-# Future
-
-Watching History
-
-Favourite Genre
-
-Advanced Achievements
-
-Profile Editing
+Watching history, favourite-genre analysis (needs genres on `anime`), advanced
+achievements, and profile editing.
