@@ -1,356 +1,139 @@
-# PeakAnimeEnjoyer
+# Architecture
 
-> Architecture Guide
->
-> Version 1.0
+## Vision
 
----
+PeakAnimeEnjoyer is a platform where groups of friends **discover, watch and
+review anime together**. Every architectural choice serves that shared
+experience — the app is club-centric, not user-centric.
 
-# Vision
+## Tech stack
 
-PeakAnimeEnjoyer is not just an anime tracker.
+| Layer | Technology |
+| --- | --- |
+| Framework | Next.js 16 (App Router, React Server Components) |
+| UI | React 19, Tailwind CSS v4, shadcn/ui + Radix primitives, lucide icons |
+| Charts | Recharts |
+| Forms / validation | react-hook-form, zod |
+| Backend | Supabase — Postgres, Auth, Row Level Security |
+| Server access | `@supabase/ssr` (cookie-based) + `@supabase/supabase-js` |
+| Language | TypeScript (`strict`) |
+| Analytics | `@vercel/analytics` (production only) |
 
-It is a platform where groups of friends discover, watch and review anime together.
+## Core principles
 
-Every feature must reinforce this philosophy.
+These are enforced by convention across the codebase — keep them true when
+adding code.
 
----
+1. **Domain first.** Business logic lives in `lib/` and server actions, never
+   inside React components. Prefer pure functions like `canFinishSeason()`,
+   `buildHallOfFameRankings()`, `buildProfileStats()`.
+2. **Never trust the frontend.** Every server action re-checks authentication,
+   membership/role, season status and input bounds. RLS policies enforce the
+   same rules at the database layer as a second line of defence.
+3. **Server computes aggregates.** Overall review score, rankings and profile
+   statistics are calculated server-side so they cannot be manipulated.
+4. **One responsibility per file.** One server action per business operation
+   (no monolithic `actions.ts`); small, single-purpose components.
+5. **Dumb UI.** Components display data and call actions; they hold no business
+   rules.
 
-# Core Principles
+## Layers
 
-## 1. Domain First
-
-Business logic must never live inside React components.
-
-Examples:
-
-✔ calculateOverall()
-
-✔ canFinishSeason()
-
-✔ getMemberStatus()
-
-✘ Huge if/else inside HomeScreen
-
----
-
-## 2. Small Components
-
-Each component should have one responsibility.
-
-Good:
-
-AnimeCard
-
-ReviewCard
-
-ClubProgressCard
-
-Bad:
-
-HomeScreen with 700+ lines
-
----
-
-## 3. Server Actions
-
-Every business operation must have its own action.
-
-Examples
-
-startChallenge.ts
-
-finishSeason.ts
-
-submitReview.ts
-
-Never create one huge actions.ts file.
-
----
-
-## 4. UI is dumb
-
-React components should display data.
-
-They should not contain business rules.
-
-Business logic belongs to:
-
-lib/
-
-hooks/
-
-server actions/
-
----
-
-## 5. Reusable Components
-
-If a component can be reused twice,
-
-create it.
-
-Examples
-
-ConfirmationDialog
-
-ScoreSelector
-
-LoadingScreen
-
----
-
-# Folder Structure
-
+```
 app/
-
-actions/
-
+  actions/          Server actions ("use server") — all writes + guarded reads
+  club/[slug]/      The main authenticated app route
+  (other routes)    Landing, login, my-clubs, create/join club, create season
 components/
-
-layout/
-
-review/
-
-season/
-
-ui/
-
-hooks/
-
+  ui/               shadcn/Radix primitives (generated, rarely edited by hand)
+  auth/, clubs/,    Feature components (presentation only)
+  season/, review/,
+  screens/, layout/, shared/
 lib/
-
-review/
-
-season/
-
-types/
-
----
-
-# Naming
-
-Components
-
-PascalCase
-
-AnimeCard
-
-ReviewScreen
-
-ClubProgressCard
-
-Files
-
-kebab-case
-
-anime-card.tsx
-
-review-screen.tsx
-
-finish-season.ts
-
-Hooks
-
-useReview()
-
-useSeason()
-
-Utilities
-
-calculate-overall.ts
-
-member-status.ts
-
-review-validation.ts
-
----
-
-# Domain
-
-Season
-
-PROPOSAL
-
-↓
-
-CHALLENGE
-
-↓
-
-INTEREST_VOTING
-
-↓
-
-REVEALED
-
-↓
-
-ACTIVE
-
-↓
-
-REVIEW
-
-↓
-
-FINISHED
-
----
-
-# Review Flow
-
-REVIEW
-
-↓
-
-User rates
-
-↓
-
-User writes review
-
-↓
-
-Submit
-
-↓
-
-Review locked
-
-↓
-
-Waiting
-
-↓
-
-Owner reveals
-
-↓
-
-Hall of Fame updated
-
----
-
-# Database Rules
-
-Never trust the frontend.
-
-The backend validates:
-
-authentication
-
-permissions
-
-scores
-
-review length
-
-season state
-
-Overall is calculated on the server.
-
----
-
-# Code Rules
-
-Avoid any
-
-Avoid duplicated logic
-
-Prefer composition over copy/paste
-
-Prefer pure functions
-
-One responsibility per file
-
----
-
-# Pull Request Rules
-
-Every PR must have one purpose.
-
-Examples
-
-feat(review): submit reviews
-
-refactor(home): split active season
-
-fix(progress): update completion
-
-Never mix refactoring and features.
-
----
-
-# UX Rules
-
-The application should always tell the user:
-
-what happened
-
-what happens next
-
-what they can do now
-
-Never leave the user in an empty screen.
-
----
-
-# Future Roadmap
-
-Release 0.2
-
-Architecture
-
-Release 0.3
-
-Review Flow
-
-Release 0.4
-
-Reveal
-
-Release 0.5
-
-Hall of Fame
-
-Release 0.6
-
-Profiles
-
-Release 0.7
-
-Notifications
-
-Release 0.8
-
-Achievements
-
-Release 1.0
-
-Public Beta
-
----
-
-# Philosophy
-
-Every line of code should make the project easier to extend.
-
-We optimize for maintainability over speed.
-
-Build features once.
-
-Reuse them forever.
----
-
-# Current Implementation Status
-
-Release 0.2 architecture cleanup is implemented.
-
-Business logic for Hall Of Fame and Profiles lives in lib/ helpers.
-
-Review submission, reveal, Hall Of Fame rankings, Profile statistics, Anime Taste and in-app Notifications are no longer mock-only UI flows.
-
-Remaining architecture work should focus on future Notifications and deeper Home decomposition if the screen grows again.
-
-
+  supabase/         Client factories (server / browser)
+  data/             Read aggregation (getClubContext + history)
+  season/           Pure season rules (can-finish, member-status)
+  hall-of-fame/     Ranking computation
+  profile/          Profile statistics + badges
+  notifications/    Derived in-app notifications
+  types/club.ts     Single source of truth for domain types
+supabase/
+  migrations/       SQL schema + RLS + triggers (timestamp-prefixed)
+```
+
+### Read side — one query per view
+
+`lib/data/club-context.ts::getClubContext(slug)` is the heart of the read path.
+It runs all the Supabase queries needed to render a club (season, members,
+proposals, challenge, interest vote, progress, reviews, hall-of-fame rankings,
+profile stats, notifications) and returns them as one typed `ClubContext`
+object. This keeps data-fetching out of components and gives the UI a single,
+stable shape to consume.
+
+`lib/data/season-history.ts` serves the finished-season history and detail views.
+
+### Write side — one action per operation
+
+Every mutation is a server action under `app/actions/`, one file per business
+operation. Each action follows the same skeleton:
+
+```
+1. createClient()            // SSR Supabase client (reads the auth cookie)
+2. auth.getUser()            // reject if not signed in
+3. load the season/club      // reject if missing
+4. check season.status       // reject if wrong phase
+5. check membership.role     // reject if not permitted (often OWNER-only)
+6. validate the input        // bounds, uniqueness, business rule
+7. mutate + return           // update DB, return minimal result
+```
+
+See [SEASON-LIFECYCLE.md](./SEASON-LIFECYCLE.md) for how the actions drive the
+state machine.
+
+## Rendering model
+
+```
+app/club/[slug]/page.tsx        Server Component
+  └─ getClubContext(slug)       Assembles all data server-side
+  └─ getUserClubs()             Sidebar club list
+        │
+        ▼
+components/anime-club-app.tsx   Client Component ("use client")
+  └─ tab switcher: home | season | hall | history | profile
+        │
+        ▼
+components/screens/home-screen.tsx
+  └─ branches on season.status to pick the right card
+     (proposal form, challenge status, interest voting, progress,
+      review screen, reveal screen, …)
+```
+
+The server component does the data work; the client shell handles tab state and
+modals. Screens under `components/screens/` compose feature cards from
+`components/season/` and `components/review/`.
+
+## Supabase clients — pick the right one
+
+| File | Use |
+| --- | --- |
+| `lib/supabase/server.ts` → `createClient()` | Server components & server actions. Cookie-based auth — use this for anything touching the authenticated user. |
+| `lib/supabase/client.ts` → `createClient()` | Browser (client components), e.g. login and logout. |
+| `lib/supabase.ts` → `supabase` | Bare anon client, no session. Legacy; prefer the two above. |
+
+## Authentication
+
+Email/password auth via Supabase (`signInWithPassword` / `signUp` in
+`components/auth/login/login-experience.tsx`). Each user has a row in the
+`profiles` table (`username`, `role`). The landing page (`app/page.tsx`) and the
+club/dashboard routes redirect to `/login` when there is no session, and
+`/my-clubs` once signed in.
+
+## External data — anime metadata
+
+Anime search in the proposal form queries the **AniList GraphQL API**
+(`https://graphql.anilist.co`, with retry/backoff in
+`components/season/anime-proposal-form.tsx`). Selected anime are persisted via
+`findOrCreateAnime` (`app/actions/anime.ts`) into the `anime` table, keyed by
+`mal_id`. The `mal_id` column name is historical (an earlier Jikan/MAL
+integration); data now originates from AniList. The insert handles the
+unique-constraint race when two members pick the same anime simultaneously.

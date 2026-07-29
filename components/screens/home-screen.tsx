@@ -378,6 +378,17 @@ const daysRemaining = season?.deadline
       <div className="lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start">
 
         <div className="space-y-6">
+
+          {season?.anime && (
+            <AnimeCard
+              season={season}
+              interestVote={interestVote}
+              episodesWatched={episodesWatched}
+              setEpisodesWatched={setEpisodesWatched}
+              handleSaveProgress={handleSaveProgress}
+            />
+          )}
+
           <SeasonStatusCard
             clubId={club.id}
             season={season}
@@ -402,14 +413,6 @@ const daysRemaining = season?.deadline
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 
-          {season?.anime && (
-            <AnimeCard
-              season={season}
-              episodesWatched={episodesWatched}
-              setEpisodesWatched={setEpisodesWatched}
-              handleSaveProgress={handleSaveProgress}
-            />
-          )}
         </div>
 
         {season?.status === "ACTIVE" && (

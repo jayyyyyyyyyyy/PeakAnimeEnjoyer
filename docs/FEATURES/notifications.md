@@ -1,37 +1,24 @@
 # Notifications
 
-## Status
+Contextual, in-app prompts that tell a member what they can do right now. They
+are **derived** from season state, membership role and review status — there is
+no notifications table (see [../DECISIONS.md](../DECISIONS.md)).
 
-Implemented as in-app derived notifications.
+**Status:** implemented. Computed in `lib/notifications/build-notifications.ts`,
+returned by `getClubContext` as `appNotifications`.
 
-No notification table is required yet.
+## Events
 
----
+| Type | When it shows | To whom |
+| --- | --- | --- |
+| `SEASON_STARTED` | Season is `ACTIVE` | All members |
+| `REVIEW_AVAILABLE` | Season is `REVIEW` and the member hasn't reviewed yet | The member |
+| `REVEAL_READY` | Every member has submitted a review | The owner |
 
-## Implemented Events
+Each notification carries a `title`, `body`, `actionLabel` and a `priority`
+(`info | warning | success`) for styling.
 
-Season Started
+## Future
 
-Shown when a season is ACTIVE.
-
-Review Available
-
-Shown when a season is in REVIEW and the current member has not submitted a review.
-
-Reveal Ready
-
-Shown to the owner when every member has submitted a review.
-
----
-
-# Future
-
-Persistent Notification Center
-
-Read / Unread State
-
-Push Notifications
-
-Email Notifications
-
-Discord Integration
+A persistent notification centre with read/unread state, plus push, email and
+Discord delivery, and deadline reminders driven by `seasons.deadline`.

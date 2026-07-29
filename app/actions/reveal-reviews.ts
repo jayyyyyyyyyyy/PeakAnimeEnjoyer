@@ -69,20 +69,17 @@ export async function revealReviews(
     )
   }
 
-  const { data: revealedReviews, error: reviewsError } = await supabase
-    .from("final_reviews")
-    .update({
-      revealed: true,
-    })
-    .eq("season_id", season.id)
-    .select("id")
+  const { data: updatedCount, error: revealError } = await supabase.rpc(
+    "reveal_season_reviews",
+    { p_season_id: season.id }
+  )
 
-  if (reviewsError) {
-    console.error(reviewsError)
-    throw reviewsError
+  if (revealError) {
+    console.error(revealError)
+    throw new Error("Failed to reveal reviews.")
   }
 
-  if ((revealedReviews?.length ?? 0) !== reviewCount) {
+  if (updatedCount !== reviewCount) {
     throw new Error("Failed to reveal every review.")
   }
 

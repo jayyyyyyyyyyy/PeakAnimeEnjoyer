@@ -82,5 +82,12 @@ export async function submitInterestVote(
     throw new Error("Failed to submit interest vote")
   }
 
+  if (season.status === "INTEREST_VOTING") {
+    await supabase
+      .from("seasons")
+      .update({ status: "ACTIVE" })
+      .eq("id", seasonId)
+  }
+
   return data
 }

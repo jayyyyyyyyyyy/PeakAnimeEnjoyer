@@ -77,6 +77,10 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
       )
 
     case "INTEREST_VOTING":
+      if (props.interestVote) {
+        return null
+      }
+
       return (
         <InterestVotingCard
           season={props.season}

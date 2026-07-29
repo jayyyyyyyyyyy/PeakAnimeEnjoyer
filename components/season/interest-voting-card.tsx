@@ -10,7 +10,6 @@ interface InterestVotingCardProps {
   handleSkipInterestVote: () => void
   isSubmittingVote: boolean
   voteError: string | null
-
 }
 
 export function InterestVotingCard({
@@ -25,25 +24,13 @@ export function InterestVotingCard({
 }: InterestVotingCardProps) {
   return (
     <div className="space-y-3">
-      <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
+      <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-5">
         <p className="mb-2 text-base text-white/50">
           Interest Vote
         </p>
 
         {season.anime ? (
           <>
-            {season.anime.image_url && (
-              <div
-                className="h-40 rounded-2xl bg-cover bg-center mb-4 border border-white/10"
-                style={{
-                  backgroundImage: `url('${season.anime.image_url}')`,
-                }}
-              />
-            )}
-
-            <h2 className="text-lg font-bold text-white">
-              {season.anime.title}
-            </h2>
 
             {interestVote ? (
               <p className="text-base text-white/60">
@@ -92,7 +79,14 @@ export function InterestVotingCard({
             >
               {isSubmittingVote ? "Saving Vote..." : "Submit Vote"}
             </button>
-            <button onClick={handleSkipInterestVote} disabled={isSubmittingVote} className="mt-2 w-full rounded-xl border border-white/15 p-3 font-bold text-white/70 disabled:opacity-60">Skip</button>
+
+            <button
+              onClick={handleSkipInterestVote}
+              disabled={isSubmittingVote}
+              className="mt-2 w-full rounded-xl border border-white/15 p-3 font-bold text-white/70 disabled:opacity-60"
+            >
+              Skip
+            </button>
 
             {voteError && (
               <p className="mt-3 text-base text-red-300">
@@ -113,6 +107,7 @@ export function InterestVotingCard({
         )}
       </div>
 
+      
     </div>
   )
 }

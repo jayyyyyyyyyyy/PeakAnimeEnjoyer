@@ -1,9 +1,10 @@
 "use client"
 
-import type { Season } from "@/lib/types/club"
+import type { InterestVote, Season } from "@/lib/types/club"
 
 interface AnimeCardProps {
   season: Season
+  interestVote: InterestVote | null
   episodesWatched: number
   setEpisodesWatched: (value: number) => void
   handleSaveProgress: () => void
@@ -11,6 +12,7 @@ interface AnimeCardProps {
 
 export function AnimeCard({
   season,
+  interestVote,
   episodesWatched,
   setEpisodesWatched,
   handleSaveProgress,
@@ -18,6 +20,10 @@ export function AnimeCard({
   if (!season?.anime) return null
 
   const totalEpisodes = season.anime.episodes
+
+  const canTrackProgress =
+    season.status === "ACTIVE" ||
+    (season.status === "INTEREST_VOTING" && !!interestVote)
 
   function clamp(value: number) {
     const lower = Math.max(0, value)
@@ -66,13 +72,13 @@ export function AnimeCard({
               </p>
 
               <p className="text-2xl font-bold text-pink-400">
-                {season.minimum_episodes}
+                {season.minimum_episodes || "—"}
               </p>
             </div>
           </div>
         </div>
 
-        {season.status === "ACTIVE" && (
+        {canTrackProgress && (
           <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4 mt-4">
             <div className="flex items-center justify-between mb-3">
               <span className="text-base text-white/70">
@@ -90,7 +96,7 @@ export function AnimeCard({
                 style={{
                   width: `${Math.min(
                     (episodesWatched /
-                      season.minimum_episodes) *
+                      (season.minimum_episodes || 1)) *
                       100,
                     100
                   )}%`,

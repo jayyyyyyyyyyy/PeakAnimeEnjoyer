@@ -1,99 +1,82 @@
 # Technical Decisions
 
----
-
-## 2026-07-07
-
-### Overall Score
-
-Overall score is calculated on the server.
-
-Reason
-
-Prevent frontend manipulation.
+A running log of decisions that shape the codebase, newest concerns grouped by
+topic. Add an entry (with date and reason) whenever you make a choice a future
+contributor would otherwise have to reverse-engineer.
 
 ---
 
-## 2026-07-07
+## Domain & scoring
 
-### Review Categories
+### Overall score is computed server-side — 2026-07-07
+The overall review score is the average of the seven category scores, computed
+in `submitReview`. The user never enters it.
+**Reason:** prevent frontend manipulation of results.
 
-Story
+### Review categories — 2026-07-07
+Story, Characters, Visuals, Soundtrack, World Building, Pacing, Emotional
+Impact.
+**Reason:** these produce meaningful cross-season statistics for the Hall of
+Fame and Profiles.
 
-Characters
-
-Visuals
-
-Soundtrack
-
-World Building
-
-Pacing
-
-Emotional Impact
-
-Reason
-
-Those categories generate meaningful statistics for Hall of Fame and Profiles.
+### DB column `animation`, UI label "Visuals" — 2026-07-07
+The database column stays `animation`; the UI renders "Visuals".
+**Reason:** avoid an unnecessary migration for a pure labelling change.
+**Implication:** don't rename the column; map it at the presentation edge.
 
 ---
 
-## 2026-07-07
+## Derived vs stored data
 
-### Visuals
+### Hall of Fame is derived — 2026-07-07
+Rankings are computed from revealed final reviews of finished seasons, not
+stored.
+**Reason:** rankings must reflect only club-visible final results, and there is
+no need to cache aggregates yet.
 
-Database column remains animation.
+### Profile statistics are derived — 2026-07-07
+Computed from existing reviews, proposals and challenge winners.
+**Reason:** avoid duplicating aggregate data until the product needs cached
+stats.
 
-UI shows Visuals.
+### Anime Taste is category-based — 2026-07-09
+Derived from review category averages rather than genres.
+**Reason:** the `anime` model does not reliably store genres yet; category-based
+taste avoids premature schema work.
 
-Reason
-
-Avoid unnecessary database migrations.
-
----
-
-## 2026-07-07
-
-### Hall Of Fame Rankings
-
-Hall Of Fame rankings are derived from revealed final reviews for finished seasons.
-
-Reason
-
-The rankings must represent only club-visible final results.
-
----
-
-## 2026-07-07
-
-### Profile Statistics
-
-Profile statistics are derived from existing reviews, proposals and challenge winners.
-
-Reason
-
-Avoid duplicating aggregate data until the product needs cached statistics.
----
-
-## 2026-07-09
-
-### Anime Taste
-
-Anime Taste is derived from review category averages.
-
-Reason
-
-The anime model does not store genres yet, so category-based taste avoids premature schema work.
+### Notifications are derived in-app — 2026-07-09
+Computed from season state, membership role and review status; no notifications
+table.
+**Reason:** the product only needs contextual, actionable prompts for now.
+Persistent storage can come when read/unread history is required.
 
 ---
 
-## 2026-07-09
+## Season flow
 
-### Notifications
+### Reveal finishes the season directly — 2026-07-24
+`revealReviews` moves `REVIEW → FINISHED` in one step, and backfill migrations
+converted old `REVEALED` seasons to `FINISHED`.
+**Reason:** revealing and finishing are the same club moment; a separate
+`REVEALED` state added no value. `REVEALED` is now legacy.
 
-Notifications are currently derived in-app from season state, membership role and review status.
+### Interest voting can auto-start the season — 2026-07-24
+A database trigger flips `INTEREST_VOTING → ACTIVE` once every member has voted,
+in addition to the owner's manual `finishInterestVoting`.
+**Reason:** don't make the club wait on the owner when everyone has already
+responded.
 
-Reason
+### Interest score allows 0 (skip) — 2026-07-24
+Score range widened from `1–10` to `0–10`.
+**Reason:** let a member express "not interested / skip" explicitly.
 
-The product only needs actionable contextual prompts for now. Persistent notification storage can be added later when read/unread history is needed.
+---
 
+## Known drift to resolve
+
+### `season_challenges` schema vs code
+The table migration models `giver_user_id` / `receiver_user_id` / `anime_id`;
+the code writes `winner_user_id` / `method` / `notes`. The `SeasonChallenge`
+type carries both. A migration to align the table with the current
+"pick a winner" model is outstanding — decide the intended challenge model
+before extending this area.
