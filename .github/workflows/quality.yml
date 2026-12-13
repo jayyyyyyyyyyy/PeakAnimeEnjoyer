@@ -27,8 +27,8 @@ jobs:
       - name: Run automated tests
         run: npm test
 
-      - name: Run local Supabase database tests
-        run: npm run test:db
+      - name: Run local Supabase Auth and season flow tests
+        run: npm run test:integration
 
       - name: Run lint
         run: npm run lint

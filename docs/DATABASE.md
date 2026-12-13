@@ -99,9 +99,8 @@ This verifies deployment of the schema changes; it is not an end-to-end test
 of authenticated user flows against the hosted project.
 
 The follow-up migration `20261213230000_enforce_season_status_transitions.sql`
-adds a database trigger that permits only the documented season-state edges.
-It is a local pending migration until separately reviewed and applied to the
-hosted project.
+adds a database trigger that permits only the documented season-state edges;
+it is applied to the hosted project.
 
 ## Functions & triggers
 
@@ -132,13 +131,21 @@ Tracked migrations, in timestamp order:
 | `20261213210000_remote_schema_baseline.sql` | Schema-only snapshot for clean local rebuilds; contains no user rows |
 | `20261213220000_secure_club_boundaries.sql` | Tightens club-scoped RLS, guards RPCs, and validates new progress/review writes |
 | `20261213230000_enforce_season_status_transitions.sql` | Rejects illegal season status changes at the database layer |
+| `20261214090000_install_auth_profile_trigger.sql` | Installs the Auth user trigger that creates profiles on signup |
 
-The hosted project records both active migration versions as applied:
-`20261213210000` (baseline) and `20261213220000` (security hardening). The
+The hosted project records baseline, security hardening, and season transition
+migrations through `20261213230000` as applied. The
 archived migrations in `docs/archive/legacy-supabase-migrations/` were not
 applied through the tracked history and some conflict with the live schema.
 Future database changes should be added as new migrations and reviewed before
 applying them to the hosted project.
+
+The remote database already has the `on_auth_user_created` trigger. The
+`20261214090000_install_auth_profile_trigger.sql` migration recreates it on
+local rebuilds because the schema-only baseline captures `public` objects but
+not triggers attached to Supabase's `auth.users` table. It is safe to apply to
+the hosted project if needed. The trigger is present remotely, but this
+follow-up migration is not yet recorded in the hosted migration history.
 
 The review constraints are added `NOT VALID` so legacy rows do not block the
 security migration. They still apply to new or updated rows. Audit existing

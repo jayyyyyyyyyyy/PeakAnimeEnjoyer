@@ -26,6 +26,9 @@ migrazioni e documentazione coerenti con il flusso reale dell'app.
   correggi ogni regressione introdotta. Esegui inoltre `npm run lint` e
   `npx tsc --noEmit --incremental false` quando la modifica interessa codice
   TypeScript/React.
+- Per modifiche a Supabase, autenticazione, RLS o al ciclo del club/stagione,
+  esegui anche `npm run test:integration`. Il comando ricrea il database
+  Supabase locale con dati fittizi; la CI lo esegue a ogni push e pull request.
 - I test devono essere deterministici, senza chiamate a servizi reali, dati
   personali o segreti. Usa fixture finte. I test d'integrazione con Supabase
   devono usare un progetto locale/staging isolato e non dati di produzione.

@@ -28,23 +28,41 @@ pnpm start       # serve the production build
 pnpm lint        # eslint (eslint-config-next)
 ```
 
-Run the automated unit suite with `npm test`. Tests live in `TEST/` and use
-Node's built-in test runner. The GitHub Actions workflow runs tests, lint and
-TypeScript checks on pushes and pull requests.
+Run the unit suite with `npm test`. Run the Auth and full club/season API flow
+against an isolated local Supabase stack with `npm run test:integration`.
+Both suites live in `TEST/`; GitHub Actions runs them, lint and TypeScript
+checks on every push and pull request.
 
 ## Database setup
 
 Migrations live in `supabase/migrations/` as timestamp-prefixed SQL files.
 `20261213210000_remote_schema_baseline.sql` is a schema-only snapshot of the
-hosted `public` schema; `20261213220000_secure_club_boundaries.sql` applies the
-security changes after it. Historical migrations that do not match the live
-schema are archived in `docs/archive/legacy-supabase-migrations/`.
+hosted `public` schema. Subsequent migrations apply security, season transition
+guards, and the local Auth profile trigger. Historical migrations that do not
+match the live schema are archived in `docs/archive/legacy-supabase-migrations/`.
 
-For a local rebuild, use `npx supabase start` followed by
-`npx supabase db reset`. This affects the local Docker database only. The
-hosted project is linked and its baseline plus security hardening migration
-are recorded as applied. Review every new migration before applying it to the
-hosted project; see [DATABASE.md](./DATABASE.md).
+## First-time setup and test data
+
+1. Install Node.js 20+, npm dependencies (`npm ci`) and Docker Desktop.
+2. Clone the repository and run `npm run test:integration`.
+3. The command starts the pinned local Supabase stack on its own database port,
+   resets only that local database, applies migrations and `supabase/seed.sql`,
+   then creates disposable test accounts and a complete test season.
+4. The tests cover account signup/login, automatic profile creation, club
+   creation, invite joining, member role boundaries, proposal privacy, voting,
+   progress, locked reviews, reveal, and the season state machine.
+
+No Supabase account, production credentials, `.env.local`, or manual test data
+is needed to run the automated suites. `npm test` runs only the fast unit and
+migration-contract tests; `npm run test:integration` requires Docker and
+rebuilds the isolated local test database on every run. The test data is fake
+and stays local.
+
+To run the app against the same local stack, copy the local API URL and anon
+key from `npx supabase --experimental status --output-format json` into
+`.env.local`; never use production keys for local tests. See
+[TEST/README.md](../TEST/README.md) for the full test guide. Review each new
+migration before applying it to the hosted project; see [DATABASE.md](./DATABASE.md).
 
 ## Conventions
 

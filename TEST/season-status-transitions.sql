@@ -14,9 +14,6 @@ begin
   insert into auth.users (id, aud, role, email)
   values (v_user_id, 'authenticated', 'authenticated', v_user_id::text || '@example.test');
 
-  insert into public.profiles (id, username)
-  values (v_user_id, 'transition-test');
-
   insert into public.clubs (id, name, slug, invite_code, created_by)
   values (v_club_id, 'Transition test', v_club_id::text, v_club_id::text, v_user_id);
 

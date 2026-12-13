@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "node --test TEST/*.test.mjs",
-    "test:db": "node TEST/run-db-tests.mjs"
+    "test:db": "node TEST/run-integration-tests.mjs",
+    "test:integration": "node TEST/run-integration-tests.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",

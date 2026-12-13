@@ -46,11 +46,10 @@ the `season_challenges` schema/code reconciliation (see
 - ✅ Supabase hosted schema baseline captured and recorded in migration history.
 - ✅ Club-scoped RLS and guarded database functions applied to the hosted
   project; key policies and functions verified in a remote schema dump.
-- 🟡 A local migration now restricts season status changes to documented
-  transitions; it still needs a successful local database run and remote
-  review/application.
-- ⏳ Add authenticated integration checks for RLS and season workflows against
-  a local Supabase instance before the next database feature.
+- ✅ Season status transitions are constrained in the hosted database.
+- ✅ Local Auth and season integration tests run from synthetic seed data and
+  are required in GitHub Actions.
+- ⏳ Add browser-level tests for the rendered signup and club screens.
 
 ## Future ideas
 
