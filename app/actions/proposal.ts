@@ -34,6 +34,17 @@ export async function submitProposal(
     )
   }
 
+  const { data: membership } = await supabase
+    .from("club_members")
+    .select("user_id")
+    .eq("club_id", season.club_id)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (!membership) {
+    throw new Error("Only club members can submit proposals")
+  }
+
   // proposta già presente per utente
 
   const { data: existingUserProposal } =
@@ -134,6 +145,27 @@ export async function getSeasonProposals(seasonId: string) {
 
   if (!user) {
     throw new Error("Unauthorized")
+  }
+
+  const { data: season } = await supabase
+    .from("seasons")
+    .select("id, club_id, status")
+    .eq("id", seasonId)
+    .maybeSingle()
+
+  if (!season || season.status === "PROPOSAL") {
+    throw new Error("Proposals are not available yet")
+  }
+
+  const { data: membership } = await supabase
+    .from("club_members")
+    .select("user_id")
+    .eq("club_id", season.club_id)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (!membership) {
+    throw new Error("Only club members can view proposals")
   }
 
   const { data, error } = await supabase

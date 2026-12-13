@@ -41,6 +41,17 @@ In progress / rough edges: dashboard layout, season-history detail polish, and
 the `season_challenges` schema/code reconciliation (see
 [DECISIONS.md](./DECISIONS.md)).
 
+## Infrastructure status
+
+- ✅ Supabase hosted schema baseline captured and recorded in migration history.
+- ✅ Club-scoped RLS and guarded database functions applied to the hosted
+  project; key policies and functions verified in a remote schema dump.
+- 🟡 A local migration now restricts season status changes to documented
+  transitions; it still needs a successful local database run and remote
+  review/application.
+- ⏳ Add authenticated integration checks for RLS and season workflows against
+  a local Supabase instance before the next database feature.
+
 ## Future ideas
 
 These are candidate directions, not commitments — grouped by theme. Pick the
@@ -75,4 +86,5 @@ ones that most reinforce the "watch together" philosophy.
 - Multiple concurrent or scheduled seasons per club.
 - Public/discoverable clubs and an onboarding flow.
 - Reconcile the challenge model and support richer challenge formats.
-- A test suite (none exists today) to lock in the domain rules in `lib/`.
+- Expand the Node test suite to cover the domain rules in `lib/` and add local
+  Supabase integration tests for RLS and migrations.

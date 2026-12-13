@@ -1,8 +1,9 @@
 # Database
 
-Supabase Postgres with **Row Level Security enabled on every table**. RLS is
-the second line of defence behind the server-action guards: even a leaked anon
-key cannot read or write outside a user's clubs.
+Supabase Postgres. The hosted schema was captured as a schema-only baseline,
+then hardened with the tracked security migration. The baseline and hardening
+migration are both recorded in the hosted migration history. A fresh schema
+dump confirmed the expected policies and functions are present remotely.
 
 ## Entity overview
 
@@ -27,8 +28,9 @@ A watching group. Key columns: `name`, `slug` (used in the `/club/[slug]`
 route), `invite_code` (used to join), `created_by`, `current_season_id`.
 
 ### `club_members`
-Membership join table. `club_id`, `user_id`, `role` ∈ `OWNER | MEMBER`. The
-owner drives every season phase transition.
+Membership join table. `club_id`, `user_id`, `role` ∈ `OWNER | MEMBER | ADMIN`.
+`ADMIN` is a legacy enum value; the app's club flow uses `OWNER` and `MEMBER`.
+The owner drives every season phase transition.
 
 ### `seasons`
 One watching cycle for a club. Key columns:
@@ -52,20 +54,16 @@ anime can only be proposed once per season.
 ### `season_challenges`
 Records how the season's anime was chosen.
 
-> **Schema drift — reconcile before extending.** The migration
-> (`20260615220000_create_season_challenges.sql`) models a giver→receiver anime
-> assignment (`giver_user_id`, `receiver_user_id`, `anime_id`, with
-> self-assignment and uniqueness checks). The current code
-> (`setChallengeWinner` in `app/actions/season-transition.ts`) instead writes
-> `winner_user_id`, `method`, `notes`. The `SeasonChallenge` type in
-> `lib/types/club.ts` carries both sets of fields. A follow-up migration to
-> align the table with the code is outstanding.
+The captured hosted table uses `winner_user_id`, `method`, and `notes`, matching
+`setChallengeWinner` in `app/actions/season-transition.ts`. The earlier
+giver/receiver migration is retained only in
+`docs/archive/legacy-supabase-migrations/`; it does not describe the hosted
+table and must not be replayed against it.
 
 ### `interest_votes`
 Per-member interest score for the selected anime before the season starts.
 `season_id`, `user_id`, `anime_id`, `score`. One vote per user per season.
-Score range was widened from `1–10` to `0–10` to allow "skip / not interested"
-(`20260724160000_allow_interest_vote_skip.sql`).
+The hosted score range is `0–10`, allowing "skip / not interested".
 
 ### `episode_progress`
 How many episodes each member has watched this season. `season_id`, `user_id`,
@@ -81,53 +79,67 @@ submit — reviews are immutable) and `revealed` (set true by the owner at
 reveal). One review per user per season. See
 [features/review-system.md](./features/review-system.md).
 
-## Row Level Security — patterns
+## Row Level Security — intended after hardening
 
-The policies encode the domain rules directly:
+The migration `20261213220000_secure_club_boundaries.sql`, applied to the
+hosted project, enforces this model:
 
-- **Own-row reads.** A member can always read their own `interest_votes` /
-  `final_reviews` row.
-- **Owner reads.** Club owners can read all challenge / vote / review rows for
-  their club's seasons (via a `seasons ⋈ club_members` `EXISTS` check with
-  `role = 'OWNER'`).
-- **Revealed reads.** Any club member can read `final_reviews` **only where
-  `revealed = true`** — this is what keeps reviews hidden until the reveal.
-- **Phase-gated writes.** Inserts/updates check the season is in the correct
-  status. E.g. `interest_votes` writes require `seasons.status =
-  'INTEREST_VOTING'`; `final_reviews` inserts require `status = 'REVIEW'`,
-  `locked = true`, `revealed = false`; owner review updates must set
-  `revealed = true`.
+- Membership rows and club data are visible only to members of that club.
+- A user can become an owner only when creating their own club. Joining by
+  invite code goes through `join_club_by_invite_code`, which assigns `MEMBER`.
+- Members see only their own proposal during `PROPOSAL`; proposals become
+  visible to club members after that phase.
+- Members see their own review until reveal. Revealed reviews are visible only
+  to members of that club. Counts and reveal use guarded RPCs.
+- Writes check membership, ownership, season phase, and numeric bounds in RLS
+  as well as in server actions.
+
+The remote schema check confirmed the key policies and functions are present.
+This verifies deployment of the schema changes; it is not an end-to-end test
+of authenticated user flows against the hosted project.
+
+The follow-up migration `20261213230000_enforce_season_status_transitions.sql`
+adds a database trigger that permits only the documented season-state edges.
+It is a local pending migration until separately reviewed and applied to the
+hosted project.
 
 ## Functions & triggers
 
 ### `get_review_submission_count(p_season_id)` (RPC)
-Returns the number of submitted reviews for a season. Used by
-`getClubContext` and `revealReviews` to compute "all members submitted" without
-exposing individual (still-hidden) rows.
+After hardening, returns the number of locked reviews submitted by club
+members and rejects callers outside the club. Used by `getClubContext` and
+`revealReviews` without exposing hidden reviews.
+
+### `get_season_proposal_count(p_season_id)` (RPC)
+Returns only the proposal count to a club member. This lets the owner verify
+that everyone proposed without exposing proposal identities or anime early.
+
+### `join_club_by_invite_code(p_invite_code)` (RPC)
+Validates the invite code and inserts the caller as `MEMBER`; clients cannot
+choose a role when joining.
 
 ### `start_season_after_interest_votes` (trigger)
-`AFTER INSERT OR UPDATE ON interest_votes`. When the number of votes reaches the
-club's member count, it flips the season `INTEREST_VOTING → ACTIVE`
-automatically. This means the season can advance **either** by every member
-voting **or** by the owner calling `finishInterestVoting` manually.
+`AFTER INSERT OR UPDATE ON interest_votes`. After hardening, counts votes from
+club members only and flips the season `INTEREST_VOTING → ACTIVE` when all
+members have voted. The owner can also call `finishInterestVoting` manually.
 
 ## Migrations
 
-`supabase/migrations/`, applied in timestamp order:
+Tracked migrations, in timestamp order:
 
 | Migration | Purpose |
 | --- | --- |
-| `20260615220000_create_season_challenges.sql` | `season_challenges` table + RLS (giver/receiver model — see drift note) |
-| `20260616090000_create_interest_votes.sql` | `interest_votes` table + phase-gated RLS |
-| `20260707143000_create_final_reviews.sql` | `final_reviews` table, score/length checks, reveal RLS |
-| `20260724160000_allow_interest_vote_skip.sql` | Widen interest score to `0–10` |
-| `20260724170000_start_season_after_interest_votes.sql` | Auto-advance trigger |
-| `20260724180000_finish_revealed_review_seasons.sql` | Backfill: `REVEALED` seasons with revealed reviews → `FINISHED` |
-| `20260724190000_reveal_finished_season_reviews.sql` | Backfill: reveal reviews of already-`FINISHED` seasons |
+| `20261213210000_remote_schema_baseline.sql` | Schema-only snapshot for clean local rebuilds; contains no user rows |
+| `20261213220000_secure_club_boundaries.sql` | Tightens club-scoped RLS, guards RPCs, and validates new progress/review writes |
+| `20261213230000_enforce_season_status_transitions.sql` | Rejects illegal season status changes at the database layer |
 
-The last two backfills reflect the flow change that made `REVEALED` a legacy
-state (reveal now goes `REVIEW → FINISHED` directly).
+The hosted project records both active migration versions as applied:
+`20261213210000` (baseline) and `20261213220000` (security hardening). The
+archived migrations in `docs/archive/legacy-supabase-migrations/` were not
+applied through the tracked history and some conflict with the live schema.
+Future database changes should be added as new migrations and reviewed before
+applying them to the hosted project.
 
-> Base tables (`profiles`, `clubs`, `club_members`, `seasons`, `anime`,
-> `anime_proposals`, `episode_progress`) predate this migrations folder. When
-> changing them, add a new migration so the history becomes complete.
+The review constraints are added `NOT VALID` so legacy rows do not block the
+security migration. They still apply to new or updated rows. Audit existing
+rows before validating those constraints against the full table.

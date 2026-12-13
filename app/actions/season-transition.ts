@@ -51,17 +51,16 @@ export async function startChallenge(
     throw new Error("At least two members are required")
   }
 
-  const { data: proposals, error: proposalsError } =
-    await supabase
-      .from("anime_proposals")
-      .select("user_id")
-      .eq("season_id", seasonId)
+  const { data: proposalCount, error: proposalsError } =
+    await supabase.rpc("get_season_proposal_count", {
+      p_season_id: seasonId,
+    })
 
-  if (proposalsError || !proposals) {
+  if (proposalsError || proposalCount === null) {
     throw new Error("Failed to load proposals")
   }
 
-  if (proposals.length !== memberCount) {
+  if (proposalCount !== memberCount) {
     throw new Error(
       "All members must submit a proposal first"
     )

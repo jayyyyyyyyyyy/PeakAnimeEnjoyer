@@ -72,11 +72,17 @@ Score range widened from `1–10` to `0–10`.
 
 ---
 
-## Known drift to resolve
+## Database baseline and deployment
 
-### `season_challenges` schema vs code
-The table migration models `giver_user_id` / `receiver_user_id` / `anime_id`;
-the code writes `winner_user_id` / `method` / `notes`. The `SeasonChallenge`
-type carries both. A migration to align the table with the current
-"pick a winner" model is outstanding — decide the intended challenge model
-before extending this area.
+### The hosted schema is the baseline; archived migrations are not replayed
+The hosted project had no recorded migration versions and its schema differs
+from some historical migration files. A schema-only snapshot now starts the
+active local migration sequence; the old files are archived under
+`docs/archive/legacy-supabase-migrations/`. The remote migration history must
+be reconciled before deploying the security migration. Never run the archived
+files against the hosted project.
+
+### `season_challenges` uses the winner model
+The hosted table and current code use `winner_user_id`, `method`, and `notes`.
+The older giver/receiver migration is historical only. New work must use the
+winner model unless a deliberate schema decision changes it.

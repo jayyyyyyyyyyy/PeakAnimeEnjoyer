@@ -28,20 +28,23 @@ pnpm start       # serve the production build
 pnpm lint        # eslint (eslint-config-next)
 ```
 
-There is **no test framework** configured — do not assume `pnpm test` exists.
-Verify changes by running the app and exercising the flow.
+Run the automated unit suite with `npm test`. Tests live in `TEST/` and use
+Node's built-in test runner. The GitHub Actions workflow runs tests, lint and
+TypeScript checks on pushes and pull requests.
 
 ## Database setup
 
-Migrations live in `supabase/migrations/` as timestamp-prefixed SQL files
-(`YYYYMMDDHHMMSS_description.sql`). Apply them with the Supabase CLI
-(`supabase db push`) or by running the SQL in order against your project. See
-[DATABASE.md](./DATABASE.md) for the schema, RLS policies and triggers.
+Migrations live in `supabase/migrations/` as timestamp-prefixed SQL files.
+`20261213210000_remote_schema_baseline.sql` is a schema-only snapshot of the
+hosted `public` schema; `20261213220000_secure_club_boundaries.sql` applies the
+security changes after it. Historical migrations that do not match the live
+schema are archived in `docs/archive/legacy-supabase-migrations/`.
 
-> The migrations folder does not yet contain the base tables (`profiles`,
-> `clubs`, `club_members`, `seasons`, `anime`, `anime_proposals`,
-> `episode_progress`) — only later additions. Treat DATABASE.md as the current
-> source of truth for the full schema, and add a migration when you change it.
+For a local rebuild, use `npx supabase start` followed by
+`npx supabase db reset`. This affects the local Docker database only. The
+hosted project is linked and its baseline plus security hardening migration
+are recorded as applied. Review every new migration before applying it to the
+hosted project; see [DATABASE.md](./DATABASE.md).
 
 ## Conventions
 
@@ -105,10 +108,9 @@ Do not mix refactoring and features in the same PR.
   goes `REVIEW → FINISHED` directly. See [SEASON-LIFECYCLE.md](./SEASON-LIFECYCLE.md).
 - **`animation` column = "Visuals" in the UI.** Don't rename the column
   ([DECISIONS.md](./DECISIONS.md)).
-- **`season_challenges` schema drift.** The original migration models
-  giver/receiver/anime; the current code writes `winner_user_id`/`method`/
-  `notes`. The type in `lib/types/club.ts` carries both — reconcile before
-  extending. See [DATABASE.md](./DATABASE.md).
+- **Remote migration history.** The hosted schema was created outside the
+  tracked migration history. Establish and review the baseline before applying
+  later migrations to the hosted project. See [DATABASE.md](./DATABASE.md).
 - **Dual lockfiles.** Both `pnpm-lock.yaml` and `package-lock.json` are present;
   pnpm is the intended manager.
 - **Debug logging.** `app/page.tsx` contains `console.log` calls left in during

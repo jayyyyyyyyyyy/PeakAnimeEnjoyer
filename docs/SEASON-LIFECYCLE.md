@@ -2,8 +2,8 @@
 
 A **season** is one full watch-and-review cycle for a club. It moves through a
 state machine driven by server actions. The owner triggers most transitions;
-the app and RLS both enforce that a transition is only legal from the correct
-prior state.
+the app validates them and a Postgres trigger rejects illegal state changes,
+including direct writes outside the app.
 
 ## The state machine
 
@@ -83,6 +83,10 @@ the active flow:
   path.
 
 Treat `REVEALED` as deprecated; don't build new logic on it.
+
+The database trigger retains only the legacy `REVEALED → ACTIVE` edge so any
+historical season still waiting to start can complete. All new seasons follow
+the main path above.
 
 ## Design intent
 

@@ -22,7 +22,7 @@ export async function submitInterestVote(
 
   const { data: season } = await supabase
     .from("seasons")
-    .select("id,status,selected_anime_id")
+    .select("id,club_id,status,selected_anime_id")
     .eq("id", seasonId)
     .single()
 
@@ -39,6 +39,17 @@ export async function submitInterestVote(
 
   if (!season.selected_anime_id) {
     throw new Error("No anime selected for this season yet")
+  }
+
+  const { data: membership } = await supabase
+    .from("club_members")
+    .select("user_id")
+    .eq("club_id", season.club_id)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (!membership) {
+    throw new Error("Only club members can vote")
   }
 
   const { data: existingVote } = await supabase
@@ -80,13 +91,6 @@ export async function submitInterestVote(
 
   if (error || !data) {
     throw new Error("Failed to submit interest vote")
-  }
-
-  if (season.status === "INTEREST_VOTING") {
-    await supabase
-      .from("seasons")
-      .update({ status: "ACTIVE" })
-      .eq("id", seasonId)
   }
 
   return data

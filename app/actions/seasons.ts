@@ -18,6 +18,17 @@ export async function createSeason(clubId: string) {
     throw new Error("Unauthorized")
   }
 
+  const { data: membership } = await supabase
+    .from("club_members")
+    .select("role")
+    .eq("club_id", clubId)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (membership?.role !== "OWNER") {
+    throw new Error("Only the club owner can create a season")
+  }
+
   const { data: existingSeason } = await supabase
     .from("seasons")
     .select("*")

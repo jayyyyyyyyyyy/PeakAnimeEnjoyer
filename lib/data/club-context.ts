@@ -382,13 +382,10 @@ export async function getClubContext(
     .eq("user_id", user.id)
     .maybeSingle()
 
-  const { count: proposalCount } = await supabase
-    .from("anime_proposals")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
-    .eq("season_id", season.id)
+  const { data: proposalCount } = await supabase.rpc(
+    "get_season_proposal_count",
+    { p_season_id: season.id }
+  )
 
   const { data: challenge } = await supabase
     .from("season_challenges")

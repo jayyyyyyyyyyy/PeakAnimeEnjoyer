@@ -15,41 +15,15 @@ export async function joinClub(
     throw new Error("Unauthorized")
   }
 
-  // 1. find club
-  const { data: club, error: clubError } = await supabase
-    .from("clubs")
-    .select("*")
-    .eq("invite_code", inviteCode)
-    .single()
+  const { data, error } = await supabase.rpc(
+    "join_club_by_invite_code",
+    { p_invite_code: inviteCode }
+  )
 
-  if (clubError || !club) {
-    throw new Error("Invalid invite code")
-  }
+  const club = Array.isArray(data) ? data[0] : data
 
-  // 2. check existing membership
-  const { data: existingMember } = await supabase
-    .from("club_members")
-    .select("*")
-    .eq("club_id", club.id)
-    .eq("user_id", user.id)
-    .maybeSingle()
-
-  if (existingMember) {
-    return club
-  }
-
-  // 3. create membership
-  const { error: memberError } = await supabase
-    .from("club_members")
-    .insert({
-      club_id: club.id,
-      user_id: user.id,
-      role: "MEMBER",
-    })
-
-  if (memberError) {
-    console.error(memberError)
-    throw new Error("Failed to join club")
+  if (error || !club) {
+    throw new Error("Invalid invite code or unable to join club")
   }
 
   return club
