@@ -67,11 +67,8 @@ export interface AnimeProposal {
 export interface SeasonChallenge {
   id: string
   season_id: string
-  winner_user_id?: string
-  giver_user_id?: string
-  receiver_user_id?: string
-  anime_id?: string
-  method?: string
+  winner_user_id: string
+  method: string
   notes: string | null
   created_at: string
 

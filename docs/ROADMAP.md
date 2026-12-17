@@ -35,11 +35,13 @@ The core loop is implemented end-to-end:
 - ✅ **Profiles** — statistics, badges, anime taste (all derived from real
   data).
 - ✅ **Notifications** — in-app contextual prompts (season started, review
-  available, reveal ready).
+  available, reveal ready), now visible in Home.
 
-In progress / rough edges: dashboard layout, season-history detail polish, and
-the `season_challenges` schema/code reconciliation (see
-[DECISIONS.md](./DECISIONS.md)).
+Recently completed: finished-season review reveal, real season-tab data,
+full-text anime search, and private individual interest-vote reads. The
+`season_challenges` baseline and application use the same winner model; no
+destructive schema conversion is needed. Remaining polish: dashboard layout,
+season-history detail, and browser-level coverage of signup and club screens.
 
 ## Infrastructure status
 
@@ -72,7 +74,8 @@ ones that most reinforce the "watch together" philosophy.
 - Per-category trends across seasons.
 
 ### Profiles & taste
-- Watching history and favourite-genre analysis (needs genres on `anime`).
+- Watching history and favourite-genre analysis (genres are stored for new
+  anime; historical rows may need a backfill).
 - Profile editing (avatar, bio).
 - Advanced, cross-club achievements.
 
@@ -84,6 +87,6 @@ ones that most reinforce the "watch together" philosophy.
 ### Product & scale
 - Multiple concurrent or scheduled seasons per club.
 - Public/discoverable clubs and an onboarding flow.
-- Reconcile the challenge model and support richer challenge formats.
-- Expand the Node test suite to cover the domain rules in `lib/` and add local
-  Supabase integration tests for RLS and migrations.
+- Support richer challenge formats; the current winner-based challenge schema
+  is reconciled.
+- Expand browser-level coverage for the main signup, club, and season flows.

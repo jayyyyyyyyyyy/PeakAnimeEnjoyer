@@ -54,16 +54,19 @@ anime can only be proposed once per season.
 ### `season_challenges`
 Records how the season's anime was chosen.
 
-The captured hosted table uses `winner_user_id`, `method`, and `notes`, matching
-`setChallengeWinner` in `app/actions/season-transition.ts`. The earlier
+The tracked and hosted table uses `winner_user_id`, `method`, and `notes`,
+matching `setChallengeWinner` in `app/actions/season-transition.ts`. The earlier
 giver/receiver migration is retained only in
 `docs/archive/legacy-supabase-migrations/`; it does not describe the hosted
-table and must not be replayed against it.
+table and must not be replayed against it. The TypeScript type follows this
+winner-based schema.
 
 ### `interest_votes`
 Per-member interest score for the selected anime before the season starts.
 `season_id`, `user_id`, `anime_id`, `score`. One vote per user per season.
-The hosted score range is `0–10`, allowing "skip / not interested".
+The hosted score range is `0–10`, allowing "skip / not interested". A member
+can read only their own individual vote; guarded RPCs provide the submission
+counts needed to advance the season without exposing other members' scores.
 
 ### `episode_progress`
 How many episodes each member has watched this season. `season_id`, `user_id`,
@@ -132,6 +135,7 @@ Tracked migrations, in timestamp order:
 | `20261213220000_secure_club_boundaries.sql` | Tightens club-scoped RLS, guards RPCs, and validates new progress/review writes |
 | `20261213230000_enforce_season_status_transitions.sql` | Rejects illegal season status changes at the database layer |
 | `20261214090000_install_auth_profile_trigger.sql` | Installs the Auth user trigger that creates profiles on signup |
+| `20261217120000_scope_interest_vote_reads.sql` | Limits individual interest-vote reads to the authenticated club member who cast them |
 
 The hosted project records baseline, security hardening, and season transition
 migrations through `20261213230000` as applied. The

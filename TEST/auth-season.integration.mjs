@@ -215,6 +215,24 @@ describe("local Supabase account and season flow", () => {
     })
     assertNoError(memberVote.error)
 
+    const ownerVoteReadByMember = await member.supabase
+      .from("interest_votes")
+      .select("user_id")
+      .eq("season_id", seasonId)
+    assertNoError(ownerVoteReadByMember.error)
+    assert.deepEqual(
+      ownerVoteReadByMember.data.map((vote) => vote.user_id),
+      [member.user.id]
+    )
+
+    const ownVoteReadByMember = await member.supabase
+      .from("interest_votes")
+      .select("user_id")
+      .eq("season_id", seasonId)
+      .eq("user_id", member.user.id)
+    assertNoError(ownVoteReadByMember.error)
+    assert.equal(ownVoteReadByMember.data.length, 1)
+
     const activeSeason = await owner.supabase
       .from("seasons")
       .select("status")

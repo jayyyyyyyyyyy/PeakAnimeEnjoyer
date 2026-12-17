@@ -164,7 +164,7 @@ export function AnimeProposalForm({
             body: JSON.stringify({
               query: ANILIST_QUERY,
               variables: {
-                search: searchTerm.slice(0, 3),
+                search: searchTerm,
                 perPage: 25,
               },
             }),

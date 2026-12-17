@@ -112,7 +112,9 @@ export default function AnimeClubApp({
             />
           )}
 
-          {activeTab === "season" && <SeasonScreen />}
+          {activeTab === "season" && (
+            <SeasonScreen season={season} clubProgress={clubProgress} />
+          )}
 
           {activeTab === "hall" && (
             <HallOfFameScreen rankings={hallOfFameRankings} />
