@@ -137,8 +137,9 @@ Tracked migrations, in timestamp order:
 | `20261214090000_install_auth_profile_trigger.sql` | Installs the Auth user trigger that creates profiles on signup |
 | `20261217120000_scope_interest_vote_reads.sql` | Limits individual interest-vote reads to the authenticated club member who cast them |
 
-The hosted project records baseline, security hardening, and season transition
-migrations through `20261213230000` as applied. The
+The hosted project records the baseline, security hardening, season transition,
+Auth profile trigger, and interest-vote privacy migrations through
+`20261217120000` as applied. The
 archived migrations in `docs/archive/legacy-supabase-migrations/` were not
 applied through the tracked history and some conflict with the live schema.
 Future database changes should be added as new migrations and reviewed before
@@ -147,9 +148,9 @@ applying them to the hosted project.
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on
 local rebuilds because the schema-only baseline captures `public` objects but
-not triggers attached to Supabase's `auth.users` table. It is safe to apply to
-the hosted project if needed. The trigger is present remotely, but this
-follow-up migration is not yet recorded in the hosted migration history.
+not triggers attached to Supabase's `auth.users` table. The migration is now
+recorded as applied in the hosted migration history; the trigger definition
+was verified before applying it.
 
 The review constraints are added `NOT VALID` so legacy rows do not block the
 security migration. They still apply to new or updated rows. Audit existing
