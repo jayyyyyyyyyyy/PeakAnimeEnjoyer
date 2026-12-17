@@ -2,7 +2,7 @@
 
 ## Before running
 
-- Install Node.js 20+ and the npm dependencies with `npm ci`.
+- Install Node.js 22.13+, npm 10.9.9, and dependencies with `npm ci`.
 - Install and start Docker Desktop.
 - No Supabase account, production credentials, or `.env.local` file is needed.
 

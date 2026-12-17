@@ -5,13 +5,16 @@ import { ArrowLeft, Loader2 } from "lucide-react"
 
 import { getSeasonDetail } from "@/app/actions/season-history"
 import { ReviewCategoryBars } from "@/components/review/review-category-bars"
+import type { ReviewAverages } from "@/lib/types/club"
 
 interface SeasonHistoryDetailProps {
   seasonId: string
   onBack: () => void
 }
 
-const CATEGORY_LABELS: Array<{ key: string; label: string }> = [
+type ReviewAverageCategory = Exclude<keyof ReviewAverages, "overall">
+
+const CATEGORY_LABELS: Array<{ key: ReviewAverageCategory; label: string }> = [
   { key: "story", label: "Story" },
   { key: "characters", label: "Characters" },
   { key: "animation", label: "Animation" },
@@ -56,6 +59,8 @@ export function SeasonHistoryDetail({
     }
   }, [seasonId])
 
+  const averages = data?.averages
+
   return (
     <div className="space-y-6">
       <button
@@ -84,11 +89,11 @@ export function SeasonHistoryDetail({
               {data.season.anime?.title ?? data.season.title}
             </h2>
 
-            {data.averages && (
+            {averages && (
               <>
                 <div className="mt-5 flex items-baseline gap-2">
                   <span className="text-5xl font-black text-pink-400">
-                    {data.averages.overall.toFixed(1)}
+                    {averages.overall.toFixed(1)}
                   </span>
                   <span className="text-sm text-white/50">/ 10 overall</span>
                 </div>
@@ -98,7 +103,7 @@ export function SeasonHistoryDetail({
                     <div key={key}>
                       <p className="text-xs text-white/50">{label}</p>
                       <p className="text-lg font-bold text-white">
-                        {(data.averages as any)[key].toFixed(1)}
+                        {averages[key].toFixed(1)}
                       </p>
                     </div>
                   ))}
@@ -108,7 +113,7 @@ export function SeasonHistoryDetail({
           </div>
 
           <div className="space-y-4">
-            {data.reviews.map((review: any) => (
+            {data.reviews.map((review) => (
               <div
                 key={review.id}
                 className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-5"

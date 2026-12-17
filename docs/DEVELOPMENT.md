@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- Node.js 20+
-- pnpm (the repository ships `pnpm-lock.yaml`)
+- Node.js 22.13+
+- npm 10.9.9 (the repository ships `package-lock.json`)
 - A Supabase project (Postgres + Auth)
 
 ## Environment variables
@@ -21,17 +21,17 @@ keeps the anon key safe.
 ## Commands
 
 ```bash
-pnpm install     # install dependencies
-pnpm dev         # start the dev server (next dev)
-pnpm build       # production build
-pnpm start       # serve the production build
-pnpm lint        # eslint (eslint-config-next)
+npm ci           # install the exact locked dependencies
+npm run dev      # start the dev server (next dev)
+npm run build    # production build
+npm run start    # serve the production build
+npm run lint     # eslint (eslint-config-next)
 ```
 
 Run the unit suite with `npm test`. Run the Auth and full club/season API flow
 against an isolated local Supabase stack with `npm run test:integration`.
-Both suites live in `TEST/`; GitHub Actions runs them, lint and TypeScript
-checks on every push and pull request.
+Both suites live in `TEST/`; GitHub Actions runs them, lint, TypeScript and
+production-build checks on every push and pull request.
 
 ## Database setup
 
@@ -43,7 +43,7 @@ match the live schema are archived in `docs/archive/legacy-supabase-migrations/`
 
 ## First-time setup and test data
 
-1. Install Node.js 20+, npm dependencies (`npm ci`) and Docker Desktop.
+1. Install Node.js 22.13+, npm 10.9.9 (`npm ci`) and Docker Desktop.
 2. Clone the repository and run `npm run test:integration`.
 3. The command starts the pinned local Supabase stack on its own database port,
    resets only that local database, applies migrations and `supabase/seed.sql`,
@@ -129,7 +129,7 @@ Do not mix refactoring and features in the same PR.
 - **Remote migration history.** The hosted schema was created outside the
   tracked migration history. Establish and review the baseline before applying
   later migrations to the hosted project. See [DATABASE.md](./DATABASE.md).
-- **Dual lockfiles.** Both `pnpm-lock.yaml` and `package-lock.json` are present;
-  pnpm is the intended manager.
+- **Package manager.** Use npm 10.9.9 and `package-lock.json` for installs and
+  scripts. Do not add a second package-manager lockfile.
 - **Debug logging.** `app/page.tsx` contains `console.log` calls left in during
   development — remove when touching that file.
