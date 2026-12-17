@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
-import { cn } from "@/lib/utils"
+import { getDaysRemaining } from "@/lib/season/get-days-remaining.mjs"
 import { ReviewWaitingCard } from "@/components/review/review-waiting-card"
 import { startSeason } from "@/app/actions/season-transition"
 import {
@@ -54,7 +54,6 @@ export function HomeScreen({
   club,
   membership,
   season,
-  members,
   proposal,
   challenge,
   interestVote,
@@ -63,7 +62,6 @@ export function HomeScreen({
   progress,
   clubProgress,
   reviewSummary,
-  appNotifications,
 }: HomeScreenProps) {
   const router = useRouter()
   const [startError, setStartError] = useState<string | null>(null)
@@ -74,6 +72,23 @@ export function HomeScreen({
 
 const [episodesWatched, setEpisodesWatched] =
   useState(progress?.episodes_watched ?? 0)
+  const [remainingDays, setRemainingDays] = useState(0)
+
+  useEffect(() => {
+    if (!season?.deadline) return
+
+    const updateRemainingDays = () => {
+      setRemainingDays(getDaysRemaining(season.deadline!, Date.now()))
+    }
+
+    const initialUpdate = setTimeout(updateRemainingDays, 0)
+    const interval = setInterval(updateRemainingDays, 60_000)
+
+    return () => {
+      clearTimeout(initialUpdate)
+      clearInterval(interval)
+    }
+  }, [season?.deadline])
 
   async function handleStartChallenge() {
     if (!season?.id) {
@@ -274,7 +289,7 @@ async function handleSubmitReview() {
 
 const totalWatched = season
   ? clubProgress.reduce(
-      (sum: number, member: any) =>
+      (sum, member) =>
         sum + Math.min(member.episodes_watched, season.minimum_episodes),
       0
     )
@@ -294,19 +309,11 @@ const completionPercentage =
 const everyoneFinished =
   season !== null &&
   clubProgress.every(
-    (member: any) =>
+    (member) =>
       member.episodes_watched >= season.minimum_episodes
   )
 
-const daysRemaining = season?.deadline
-  ? Math.max(
-      0,
-      Math.ceil(
-        (new Date(season.deadline).getTime() - Date.now()) /
-          (1000 * 60 * 60 * 24)
-      )
-    )
-  : 0
+const daysRemaining = season?.deadline ? remainingDays : 0
 
   return (
     <div className="space-y-6 px-4 pb-24 lg:px-0 lg:pb-10">

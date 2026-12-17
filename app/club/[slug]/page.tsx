@@ -15,6 +15,10 @@ interface SidebarClub {
   slug: string
 }
 
+interface UserClubMembership {
+  clubs: SidebarClub | SidebarClub[] | null
+}
+
 export default async function ClubPage({
   params,
 }: PageProps) {
@@ -33,7 +37,7 @@ export default async function ClubPage({
   const rawMemberships = await getUserClubs()
 
   const userClubs: SidebarClub[] = rawMemberships
-    .map((membership: any) => {
+    .map((membership: UserClubMembership) => {
       const membershipClub = Array.isArray(membership.clubs)
         ? membership.clubs[0]
         : membership.clubs

@@ -44,7 +44,7 @@ testabile e non regredisca. Copre già la voce di roadmap
 
 | # | Intervento | Rif. audit | gg |
 | --- | --- | --- | --- |
-| 0.1 | Rigenerare `pnpm-lock.yaml`, eliminare `package-lock.json`, fissare `packageManager` | 1 | 0,2 |
+| 0.1 | Usare solo npm 10.9.9: eliminare `pnpm-lock.yaml` e fissare `packageManager` | 1 | 0,2 |
 | 0.2 | **Migrazione di riconciliazione `season_challenges`** sul modello winner: `winner_user_id`, `method`, `notes`, unique su `season_id`; drop delle colonne giver/receiver | 2, 17 | 1 |
 | 0.3 | **Riscrivere le policy RLS di `interest_votes`**: rimuovere la dipendenza da `receiver_user_id`, allineare gli stati ammessi (`INTEREST_VOTING` + `ACTIVE`) a quelli dell'action | 3 | 0,5 |
 | 0.4 | Migrazione baseline delle tabelle pre-migrazioni (`profiles`, `clubs`, `club_members`, `seasons`, `anime`, `anime_proposals`, `episode_progress`) con RLS e indici, dump dallo schema reale | 2, 16 | 1 |
@@ -54,8 +54,8 @@ testabile e non regredisca. Copre già la voce di roadmap
 | 0.8 | Rimuovere `ignoreBuildErrors`, azzerare gli errori di lint, eliminare i `console.log` con dati utente | 11, 12, 21 | 0,5 |
 | 0.9 | Repo hygiene: `.zip`, `elenco*.txt`, `tsbuildinfo` fuori dal repo; unificare `docs/features` ↔ `docs/FEATURES`; rimuovere i duplicati (login-experience, auth-layout, use-toast, `lib/supabase.ts`) | 24-26 | 0,3 |
 
-**Definition of done:** da un clone pulito, `pnpm install --frozen-lockfile &&
-pnpm lint && pnpm build` passa, e un DB Supabase vuoto ricostruito dalle sole
+**Definition of done:** da un clone pulito, `npm ci && npm run lint &&
+npm run build` passa, e un DB Supabase vuoto ricostruito dalle sole
 migrazioni completa un giro di stagione PROPOSAL → FINISHED.
 
 Il DoD è verificabile: è il primo test di integrazione del progetto.

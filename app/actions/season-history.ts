@@ -1,6 +1,17 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import type { FinalReview } from "@/lib/types/club"
+
+type ReviewScoreKey =
+  | "overall"
+  | "story"
+  | "characters"
+  | "animation"
+  | "soundtrack"
+  | "world_building"
+  | "pacing"
+  | "emotional_impact"
 
 export async function getSeasonHistory(clubId: string) {
   const supabase = await createClient()
@@ -106,7 +117,7 @@ export async function getSeasonDetail(seasonId: string) {
     throw new Error("Failed to load season reviews")
   }
 
-  const reviewList = reviews ?? []
+  const reviewList = (reviews ?? []) as FinalReview[]
 
   const averages =
     reviewList.length > 0
@@ -133,8 +144,8 @@ export async function getSeasonDetail(seasonId: string) {
   }
 }
 
-function avg(reviews: any[], key: string) {
+function avg(reviews: readonly FinalReview[], key: ReviewScoreKey): number {
   return (
-    reviews.reduce((sum, r) => sum + (r[key] ?? 0), 0) / reviews.length
+    reviews.reduce((sum, review) => sum + review[key], 0) / reviews.length
   )
 }

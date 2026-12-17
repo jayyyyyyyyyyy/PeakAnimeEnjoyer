@@ -21,6 +21,22 @@ interface AnimeProposalFormProps {
   seasonId: string
 }
 
+interface AniListMedia {
+  idMal: number | null
+  title?: { english: string | null; romaji: string | null } | null
+  coverImage?: { large: string | null } | null
+  episodes: number | null
+  seasonYear: number | null
+  genres: string[] | null
+  description: string | null
+}
+
+interface AniListSearchResponse {
+  data?: {
+    Page?: { media?: AniListMedia[] | null } | null
+  } | null
+}
+
 const ANILIST_QUERY = `
   query ($search: String, $perPage: Int) {
     Page(perPage: $perPage) {
@@ -47,7 +63,7 @@ function stripHtml(value: string | null): string | null {
   return value.replace(/<[^>]*>/g, "").trim()
 }
 
-function mapAniListResult(raw: any): AnimeResult {
+function mapAniListResult(raw: AniListMedia): AnimeResult {
   return {
     mal_id: raw.idMal ?? null,
     title: raw.title?.english || raw.title?.romaji || "Untitled",
@@ -130,11 +146,7 @@ export function AnimeProposalForm({
     const searchTerm = query.trim()
     const requestId = ++searchRequestRef.current
 
-    if (searchTerm.length < 2) {
-      setResults([])
-      setIsSearching(false)
-      return
-    }
+    if (searchTerm.length < 2) return
 
     debounceRef.current = setTimeout(async () => {
       setIsSearching(true)
@@ -163,12 +175,12 @@ export function AnimeProposalForm({
           throw new Error("Search failed")
         }
 
-        const json = await response.json()
+        const json = (await response.json()) as AniListSearchResponse
         const media = json.data?.Page?.media ?? []
 
         if (requestId === searchRequestRef.current) {
           setResults(
-            media.map(mapAniListResult).filter((anime: AnimeResult) =>
+            media.map(mapAniListResult).filter((anime) =>
               matchesSearchQuery(anime, searchTerm)
             )
           )
@@ -191,6 +203,16 @@ export function AnimeProposalForm({
       if (debounceRef.current) clearTimeout(debounceRef.current)
     }
   }, [query])
+
+  function handleQueryChange(value: string) {
+    setQuery(value)
+
+    if (value.trim().length < 2) {
+      setResults([])
+      setIsSearching(false)
+      setSearchError(null)
+    }
+  }
 
   async function handlePropose(anime: AnimeResult) {
     if (!anime.mal_id) {
@@ -240,7 +262,7 @@ export function AnimeProposalForm({
         <input
           type="text"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleQueryChange(e.target.value)}
           placeholder="Search anime title..."
           className="
             w-full

@@ -21,17 +21,29 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Pin npm version
+        run: npm install --global npm@10.9.9
+
       - name: Install dependencies
+        id: install
         run: npm ci
 
       - name: Run automated tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm test
 
       - name: Run local Supabase Auth and season flow tests
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run test:integration
 
       - name: Run lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npm run lint
 
       - name: Check TypeScript
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: npx tsc --noEmit --incremental false
+
+      - name: Build production app
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
