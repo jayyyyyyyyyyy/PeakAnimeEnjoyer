@@ -46,4 +46,7 @@ jobs:
 
       - name: Build production app
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54330
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-build-placeholder
         run: npm run build
