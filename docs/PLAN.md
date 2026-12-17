@@ -44,15 +44,15 @@ testabile e non regredisca. Copre già la voce di roadmap
 
 | # | Intervento | Rif. audit | gg |
 | --- | --- | --- | --- |
-| 0.1 | Usare solo npm 10.9.9: eliminare `pnpm-lock.yaml` e fissare `packageManager` | 1 | 0,2 |
-| 0.2 | **Migrazione di riconciliazione `season_challenges`** sul modello winner: `winner_user_id`, `method`, `notes`, unique su `season_id`; drop delle colonne giver/receiver | 2, 17 | 1 |
-| 0.3 | **Riscrivere le policy RLS di `interest_votes`**: rimuovere la dipendenza da `receiver_user_id`, allineare gli stati ammessi (`INTEREST_VOTING` + `ACTIVE`) a quelli dell'action | 3 | 0,5 |
-| 0.4 | Migrazione baseline delle tabelle pre-migrazioni (`profiles`, `clubs`, `club_members`, `seasons`, `anime`, `anime_proposals`, `episode_progress`) con RLS e indici, dump dallo schema reale | 2, 16 | 1 |
-| 0.5 | `middleware.ts` per il refresh sessione Supabase | 4 | 0,3 |
-| 0.6 | Eliminare `/test-proposal`, `/test-winner`, `/create-season`, `/dashboard` e `app/actions/challenge-winner.ts` | 5 | 0,1 |
-| 0.7 | `finishSeason`/`startChallenge`: gestire l'errore sulla query membri; `canFinishSeason` ritorna `false` su lista vuota | 6 | 0,2 |
-| 0.8 | Rimuovere `ignoreBuildErrors`, azzerare gli errori di lint, eliminare i `console.log` con dati utente | 11, 12, 21 | 0,5 |
-| 0.9 | Repo hygiene: `.zip`, `elenco*.txt`, `tsbuildinfo` fuori dal repo; unificare `docs/features` ↔ `docs/FEATURES`; rimuovere i duplicati (login-experience, auth-layout, use-toast, `lib/supabase.ts`) | 24-26 | 0,3 |
+| 0.1 | ✅ Usare solo npm 10.9.9: lockfile e `packageManager` allineati | 1 | 0,2 |
+| 0.2 | ✅ Riconciliare `season_challenges`: lo schema tracciato usa già `winner_user_id`, `method`, `notes`, unique su `season_id`; nessun drop giver/receiver richiesto | 2, 17 | 1 |
+| 0.3 | ✅ Allineare RLS `interest_votes` alle fasi dell'action e rendere privati i voti individuali | 3 | 0,5 |
+| 0.4 | ✅ Registrare baseline dello schema pre-migrazioni con RLS e indici | 2, 16 | 1 |
+| 0.5 | ✅ Refresh sessione Supabase via middleware | 4 | 0,3 |
+| 0.6 | ✅ Rimuovere le vecchie route/action di prova | 5 | 0,1 |
+| 0.7 | ✅ Validare errori query membri e stagione senza membri | 6 | 0,2 |
+| 0.8 | ✅ Rimuovere `ignoreBuildErrors`, correggere lint e log con dati utente | 11, 12, 21 | 0,5 |
+| 0.9 | ✅ Pulizia repository e duplicati documentali/codice previsti dall'audit | 24-26 | 0,3 |
 
 **Definition of done:** da un clone pulito, `npm ci && npm run lint &&
 npm run build` passa, e un DB Supabase vuoto ricostruito dalle sole
@@ -86,22 +86,15 @@ Il principio "never trust the frontend" di `ARCHITECTURE.md` va reso vero.
 Questo helper è anche il prerequisito naturale della Fase 5 (club pubblici),
 dove le regole di visibilità si complicano.
 
-### 1B — Collegare le feature già scritte · ~2 gg
+### 1B — Collegare le feature già scritte · completata
 
 Tre feature sono ✅ in roadmap ma invisibili all'utente. È il ROI più alto del
 piano: il codice esiste già.
 
-- **Reveal (0.4)**: montare `RevealScreen` / `SeasonResultsCard` per
-  `season.status === "FINISHED"` quando le review sono rivelate, al posto di
-  `EmptySeasonCard` (`season-status-card.tsx:111`). Oggi il momento clou del
-  prodotto — la rivelazione dei voti — non ha una schermata.
-- **Notifiche (0.7)**: rendere `NotificationList` in `HomeScreen` usando
-  `appNotifications`, già calcolato e già passato come prop.
-- **Tab Season**: sostituire il mock hardcoded (Frieren/Marco/8.7) con i dati
-  reali della stagione, oppure rimuovere il tab finché non c'è contenuto.
-  Mostrare dati finti in un'app di produzione è peggio che non mostrare nulla.
-- **Ricerca anime**: rimuovere `.slice(0, 3)`
-  (`anime-proposal-form.tsx:155`) — una riga che riabilita la ricerca (punto 9).
+- ✅ **Reveal**: mostrare i risultati e le review della stagione conclusa.
+- ✅ **Notifiche**: rendere `NotificationList` in Home usando `appNotifications`.
+- ✅ **Tab Season**: mostrare stagione e progresso effettivi, con stato vuoto.
+- ✅ **Ricerca anime**: inviare la query completa ad AniList.
 - `error.tsx` / `loading.tsx` / `not-found.tsx`; sostituire gli `alert()` con
   `sonner`, già in dipendenze (punto 19).
 - Correggere il link a `/register` (punto 22) e riabilitare lo zoom (punto 23).
@@ -271,7 +264,7 @@ formati (votazione, torneo, estrazione pesata).
 | --- | --- | --- | --- |
 | 0 | Stabilizzazione + riconciliazione schema | 4 | tutto |
 | 1A | Guardie server-side | 2 | Fase 5A |
-| 1B | Collegare reveal / notifiche / tab Season | 2 | — |
+| 1B | Collegare reveal / notifiche / tab Season | completata | — |
 | 2A | Refactor read path | 3 | ogni feature |
 | 2B | Strato aggregazione statistiche | 2 | Fase 3 |
 | 2C | Suite di test | 2 | rete per 3-5 |

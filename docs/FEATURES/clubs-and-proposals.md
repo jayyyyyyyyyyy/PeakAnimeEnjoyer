@@ -43,9 +43,9 @@ The mechanism that picks the season's anime from the pool of proposals.
 - `configureSeason` then sets the season goal (`minimum_episodes`, capped at the
   anime's episode count) and `deadline`, and advances to `INTEREST_VOTING`.
 
-> The `season_challenges` table and the code have drifted (giver/receiver model
-> vs. winner model). See [../DATABASE.md](../DATABASE.md) and
-> [../DECISIONS.md](../DECISIONS.md) before extending this feature.
+The tracked `season_challenges` schema and application both use the
+winner-based model (`winner_user_id`, `method`, optional `notes`). Legacy
+giver/receiver migrations are archived and must not be replayed.
 
 ## Interest voting — `INTEREST_VOTING` phase
 

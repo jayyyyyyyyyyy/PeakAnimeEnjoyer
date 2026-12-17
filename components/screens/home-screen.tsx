@@ -33,6 +33,7 @@ import { HomeHeader } from "@/components/layout/home-header"
 import { SeasonStatusCard } from "@/components/season/season-status-card"
 import { ReviewScreen } from "@/components/review/review-screen"
 import { submitReview } from "@/app/actions/submit-review"
+import { NotificationList } from "@/components/notifications/notification-list"
 
 interface HomeScreenProps {
   club: Club
@@ -62,6 +63,7 @@ export function HomeScreen({
   progress,
   clubProgress,
   reviewSummary,
+  appNotifications,
 }: HomeScreenProps) {
   const router = useRouter()
   const [startError, setStartError] = useState<string | null>(null)
@@ -323,6 +325,8 @@ const daysRemaining = season?.deadline ? remainingDays : 0
           membership={membership}
       />
 
+      <NotificationList notifications={appNotifications} />
+
 {season?.status === "REVIEW" && (
   reviewSummary.currentUserReview ? (
     <ReviewWaitingCard
@@ -404,6 +408,7 @@ const daysRemaining = season?.deadline ? remainingDays : 0
             proposalCount={proposalCount}
             memberCount={memberCount}
             challenge={challenge}
+            reviewSummary={reviewSummary}
             interestVote={interestVote}
             progress={progress}
             voteScore={voteScore}

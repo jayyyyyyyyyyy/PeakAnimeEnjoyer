@@ -74,3 +74,16 @@ describe("club security migration contract", () => {
     assert.match(functionBody, /v_vote_count\s*>=\s*v_member_count/i)
   })
 })
+
+describe("interest vote read privacy migration", () => {
+  it("limits individual vote reads to the authenticated club member who cast them", async () => {
+    const url = new URL(
+      "../supabase/migrations/20261217120000_scope_interest_vote_reads.sql",
+      import.meta.url
+    )
+    const body = await readFile(url, "utf8")
+    assert.match(body, /on public\.interest_votes for select to authenticated/i)
+    assert.match(body, /user_id\s*=\s*auth\.uid\(\)/i)
+    assert.match(body, /private\.is_club_member\(s\.club_id\)/i)
+  })
+})
