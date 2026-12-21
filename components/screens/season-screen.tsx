@@ -1,6 +1,7 @@
 "use client"
 
 import { CalendarDays, Clapperboard, Users } from "lucide-react"
+import { parseDeadline } from "@/lib/season/parse-deadline.mjs"
 import type { ClubProgressMember, Season } from "@/lib/types/club"
 
 interface SeasonScreenProps {
@@ -33,6 +34,7 @@ export function SeasonScreen({ season, clubProgress }: SeasonScreenProps) {
   const completedMembers = clubProgress.filter(
     (member) => member.episodes_watched >= season.minimum_episodes
   ).length
+  const deadlineDate = parseDeadline(season.deadline)
 
   return (
     <div className="space-y-6 px-4 pb-24 pt-6">
@@ -80,9 +82,7 @@ export function SeasonScreen({ season, clubProgress }: SeasonScreenProps) {
         <InfoCard
           icon={<CalendarDays className="h-4 w-4 text-pink-400" />}
           label="Deadline"
-          value={season.deadline
-            ? new Date(`${season.deadline}T00:00:00`).toLocaleDateString()
-            : "Not set"}
+          value={deadlineDate ? deadlineDate.toLocaleDateString() : "Not set"}
         />
       </section>
 

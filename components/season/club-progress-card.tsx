@@ -40,9 +40,15 @@ export function ClubProgressCard({
                     {member.username}
                   </p>
 
-                  <p className={`text-base ${status.color}`}>
-                    {status.emoji} {status.label}
-                  </p>
+                  {member.skipped ? (
+                    <p className="text-base text-yellow-300">
+                      Skipped this phase
+                    </p>
+                  ) : (
+                    <p className={`text-base ${status.color}`}>
+                      {status.emoji} {status.label}
+                    </p>
+                  )}
                 </div>
 
                 <span className="text-base font-semibold text-pink-400">

@@ -13,10 +13,15 @@ Create `.env.local` in the repo root:
 ```bash
 NEXT_PUBLIC_SUPABASE_URL=...       # your Supabase project URL
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...  # the anon/public key
+SUPABASE_SERVICE_ROLE_KEY=...      # server only: writes the shared anime cache
 ```
 
-Both are `NEXT_PUBLIC_*` because the browser client also needs them; RLS is what
-keeps the anon key safe.
+The first two are `NEXT_PUBLIC_*` because the browser client also needs them;
+RLS is what keeps the anon key safe. `SUPABASE_SERVICE_ROLE_KEY` bypasses RLS:
+it is read only by `lib/supabase/admin.ts`, used only by `findOrCreateAnime`,
+and must never get a `NEXT_PUBLIC_` prefix or be committed. Set it in the
+hosting provider's environment too. Without it, proposing an anime that is not
+cached yet fails with a clear error.
 
 ## Commands
 

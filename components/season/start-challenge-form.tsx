@@ -17,6 +17,13 @@ interface SeasonProposal {
 
 interface StartChallengeFormProps {
   seasonId: string
+  // Present when the owner is changing an already chosen winner.
+  currentChallenge?: {
+    winner_user_id: string
+    method: string
+    notes: string | null
+  } | null
+  onDone?: () => void
 }
 
 const RANDOM_CHALLENGES = [
@@ -30,6 +37,8 @@ const RANDOM_CHALLENGES = [
 
 export function StartChallengeForm({
   seasonId,
+  currentChallenge = null,
+  onDone,
 }: StartChallengeFormProps) {
   const router = useRouter()
 
@@ -38,11 +47,15 @@ export function StartChallengeForm({
   const [loadError, setLoadError] = useState<string | null>(null)
 
   const [method, setMethod] = useState("")
-  const [customMethod, setCustomMethod] = useState("")
-  const [useCustom, setUseCustom] = useState(false)
+  const [customMethod, setCustomMethod] = useState(
+    currentChallenge?.method ?? ""
+  )
+  const [useCustom, setUseCustom] = useState(currentChallenge !== null)
 
-  const [winnerId, setWinnerId] = useState("")
-  const [notes, setNotes] = useState("")
+  const [winnerId, setWinnerId] = useState(
+    currentChallenge?.winner_user_id ?? ""
+  )
+  const [notes, setNotes] = useState(currentChallenge?.notes ?? "")
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -106,6 +119,7 @@ export function StartChallengeForm({
         finalMethod,
         notes.trim() || undefined
       )
+      onDone?.()
       router.refresh()
     } catch (error) {
       setSubmitError(
@@ -263,7 +277,11 @@ export function StartChallengeForm({
           disabled:opacity-60
         "
       >
-        {isSubmitting ? "Saving..." : "Confirm Winner"}
+        {isSubmitting
+          ? "Saving..."
+          : currentChallenge
+            ? "Save New Winner"
+            : "Confirm Winner"}
       </button>
 
       {submitError && (

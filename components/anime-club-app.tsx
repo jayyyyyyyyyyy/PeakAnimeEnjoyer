@@ -19,10 +19,12 @@ import type {
   HallOfFameRankings,
   InterestVote,
   Membership,
+  PhaseProgress,
   ProfileStats,
   ReviewSummary,
   Season,
   SeasonChallenge,
+  SeasonParticipant,
 } from "@/lib/types/club"
 
 interface SidebarClub {
@@ -43,6 +45,9 @@ interface AnimeClubAppProps {
   proposalCount: number
   progress: EpisodeProgress | null
   clubProgress: ClubProgressMember[]
+  participants: SeasonParticipant[]
+  phaseProgress: PhaseProgress
+  currentUserSkipped: boolean
   reviewSummary: ReviewSummary
   hallOfFameRankings: HallOfFameRankings
   profileStats: ProfileStats
@@ -62,6 +67,9 @@ export default function AnimeClubApp({
   proposalCount,
   progress,
   clubProgress,
+  participants,
+  phaseProgress,
+  currentUserSkipped,
   reviewSummary,
   hallOfFameRankings,
   profileStats,
@@ -107,6 +115,9 @@ export default function AnimeClubApp({
               interestVote={interestVote}
               progress={progress}
               clubProgress={clubProgress}
+              participants={participants}
+              phaseProgress={phaseProgress}
+              currentUserSkipped={currentUserSkipped}
               reviewSummary={reviewSummary}
               appNotifications={appNotifications}
             />
@@ -137,11 +148,13 @@ export default function AnimeClubApp({
         onTabChange={handleTabChange}
       />
 
-      <ActionModal
-        isOpen={showActionModal}
-        onClose={() => setShowActionModal(false)}
-        seasonId={season?.id ?? ""}
-      />
+      {showActionModal && (
+        <ActionModal
+          onClose={() => setShowActionModal(false)}
+          season={season}
+          progress={progress}
+        />
+      )}
     </main>
   )
 }

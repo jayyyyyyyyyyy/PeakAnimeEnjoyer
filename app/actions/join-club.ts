@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { isJoinClosedDuringReview } from "@/lib/season/participation.mjs"
 
 export async function joinClub(
   inviteCode: string
@@ -21,6 +22,12 @@ export async function joinClub(
   )
 
   const club = Array.isArray(data) ? data[0] : data
+
+  if (isJoinClosedDuringReview(error)) {
+    throw new Error(
+      "This club is reviewing its season. You can join after the reveal."
+    )
+  }
 
   if (error || !club) {
     throw new Error("Invalid invite code or unable to join club")

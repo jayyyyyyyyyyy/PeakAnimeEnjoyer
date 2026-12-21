@@ -19,10 +19,14 @@ import type {
   EpisodeProgress,
   InterestVote,
   Membership,
+  PhaseProgress,
   ReviewSummary,
   Season,
   SeasonChallenge,
+  SeasonParticipant,
 } from "@/lib/types/club"
+import { SKIPPABLE_PHASES } from "@/lib/season/participation.mjs"
+import { ParticipantSkipCard } from "@/components/season/participant-skip-card"
 import { updateEpisodeProgress } from "@/app/actions/progress"
 import { AnimeCard } from "@/components/season/anime-card"
 import { finishSeason } from "@/app/actions/finish-season"
@@ -47,6 +51,9 @@ interface HomeScreenProps {
   proposalCount: number
   progress: EpisodeProgress | null
   clubProgress: ClubProgressMember[]
+  participants: SeasonParticipant[]
+  phaseProgress: PhaseProgress
+  currentUserSkipped: boolean
   reviewSummary: ReviewSummary
   appNotifications: AppNotification[]
 }
@@ -62,6 +69,9 @@ export function HomeScreen({
   proposalCount,
   progress,
   clubProgress,
+  participants,
+  phaseProgress,
+  currentUserSkipped,
   reviewSummary,
   appNotifications,
 }: HomeScreenProps) {
@@ -289,8 +299,13 @@ async function handleSubmitReview() {
   }
 }
 
+// Members skipped in ACTIVE are not waited for.
+const participatingProgress = clubProgress.filter(
+  (member) => !member.skipped
+)
+
 const totalWatched = season
-  ? clubProgress.reduce(
+  ? participatingProgress.reduce(
       (sum, member) =>
         sum + Math.min(member.episodes_watched, season.minimum_episodes),
       0
@@ -298,7 +313,7 @@ const totalWatched = season
   : 0
 
 const totalGoal = season
-  ? clubProgress.length * season.minimum_episodes
+  ? participatingProgress.length * season.minimum_episodes
   : 0
 
 const completionPercentage =
@@ -310,12 +325,19 @@ const completionPercentage =
 
 const everyoneFinished =
   season !== null &&
-  clubProgress.every(
+  participatingProgress.length > 0 &&
+  participatingProgress.every(
     (member) =>
       member.episodes_watched >= season.minimum_episodes
   )
 
 const daysRemaining = season?.deadline ? remainingDays : 0
+
+const isOwner = membership.role === "OWNER"
+const canManageSkips =
+  isOwner && season !== null && SKIPPABLE_PHASES.includes(season.status)
+const canTrackProgress =
+  season?.status === "ACTIVE" && !!interestVote && !currentUserSkipped
 
   return (
     <div className="space-y-6 px-4 pb-24 lg:px-0 lg:pb-10">
@@ -327,8 +349,20 @@ const daysRemaining = season?.deadline ? remainingDays : 0
 
       <NotificationList notifications={appNotifications} />
 
+      {currentUserSkipped && season && (
+        <div className="rounded-2xl border border-yellow-500/30 bg-yellow-500/5 p-4">
+          <p className="text-base font-semibold text-yellow-300">
+            You are skipped for this phase
+          </p>
+          <p className="text-sm text-white/60">
+            The club is not waiting for you right now. You will take part again
+            when the owner clears the skip or a new season starts.
+          </p>
+        </div>
+      )}
+
 {season?.status === "REVIEW" && (
-  reviewSummary.currentUserReview ? (
+  reviewSummary.currentUserReview || currentUserSkipped ? (
     <ReviewWaitingCard
       seasonId={season.id}
       reviewSummary={reviewSummary}
@@ -393,7 +427,7 @@ const daysRemaining = season?.deadline ? remainingDays : 0
           {season?.anime && (
             <AnimeCard
               season={season}
-              interestVote={interestVote}
+              canTrackProgress={canTrackProgress}
               episodesWatched={episodesWatched}
               setEpisodesWatched={setEpisodesWatched}
               handleSaveProgress={handleSaveProgress}
@@ -407,6 +441,8 @@ const daysRemaining = season?.deadline ? remainingDays : 0
             proposal={proposal}
             proposalCount={proposalCount}
             memberCount={memberCount}
+            participantCount={phaseProgress.participantCount}
+            isSkipped={currentUserSkipped}
             challenge={challenge}
             reviewSummary={reviewSummary}
             interestVote={interestVote}
@@ -425,6 +461,14 @@ const daysRemaining = season?.deadline ? remainingDays : 0
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 
+          {canManageSkips && season && (
+            <ParticipantSkipCard
+              seasonId={season.id}
+              status={season.status}
+              participants={participants}
+            />
+          )}
+
         </div>
 
         {season?.status === "ACTIVE" && (
@@ -433,7 +477,7 @@ const daysRemaining = season?.deadline ? remainingDays : 0
               totalWatched={totalWatched}
               totalGoal={totalGoal}
               completionPercentage={completionPercentage}
-              memberCount={clubProgress.length}
+              memberCount={participatingProgress.length}
               everyoneFinished={everyoneFinished}
               isOwner={membership.role === "OWNER"}
               onFinishSeason={handleFinishSeason}

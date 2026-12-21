@@ -70,6 +70,36 @@ responded.
 Score range widened from `1–10` to `0–10`.
 **Reason:** let a member express "not interested / skip" explicitly.
 
+### The owner can skip members — 2026-12-21
+The owner can exclude a member from the current phase only, or from the rest
+of the season. Phase guards count participants (members not skipped), not
+all members. Skips are stored per season, so they reset when a new season
+starts; the member stays in the club.
+**Reason:** one inactive member could block the whole club forever, because
+every phase waits for everyone and members cannot be removed.
+
+### Joining closes during REVIEW — 2026-12-21
+New members can join in every phase except `REVIEW`. Everyone, late joiners
+included, must cast an interest vote before logging episode progress.
+**Reason:** a member joining during `REVIEW` would block the reveal with a
+review of an anime they never watched; the interest vote keeps late joiners
+on the same path as everyone else.
+
+### The challenge winner can be changed — 2026-12-21
+During `CHALLENGE` the owner can set the winner again; the RPC
+`set_season_challenge_winner` upserts the challenge row and the selected
+anime in one transaction.
+**Reason:** a wrong pick could not be fixed, and the old two-step write could
+leave a season with a challenge row but no selected anime.
+
+### Anime metadata is read from AniList on the server — 2026-12-21
+`findOrCreateAnime` receives only the MyAnimeList id and fetches the metadata
+from AniList server-side, then inserts with the service-role client. Users
+have read-only access to `anime`.
+**Reason:** the `anime` row is shared by all clubs and was written from
+browser input, so anyone could store a wrong title or episode count for
+everyone, through the app or directly through the API.
+
 ---
 
 ## Database baseline and deployment

@@ -101,6 +101,31 @@ export interface ClubProgressMember {
   user_id: string
   username: string
   episodes_watched: number
+  skipped: boolean
+}
+
+export type SkipScope = "PHASE" | "REST_OF_SEASON"
+
+export interface SeasonMemberSkip {
+  id: string
+  season_id: string
+  user_id: string
+  phase: SeasonStatus
+  scope: SkipScope
+  created_at?: string
+}
+
+// Partecipanti = membri del club non in skip nella fase corrente.
+export interface PhaseProgress {
+  participantCount: number
+  completedCount: number
+}
+
+export interface SeasonParticipant {
+  user_id: string
+  username: string
+  role: ClubRole
+  skip: SeasonMemberSkip | null
 }
 
 export interface FinalReview {

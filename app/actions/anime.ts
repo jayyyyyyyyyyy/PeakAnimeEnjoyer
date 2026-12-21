@@ -1,26 +1,35 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import {
+  fetchAniListAnimeByMalId,
+  parseMalId,
+} from "@/lib/anime/anilist.mjs"
 
-interface FindOrCreateAnimeInput {
-  mal_id: number
-  title: string
-  image_url?: string | null
-  synopsis?: string | null
-  episodes?: number | null
-  genres?: string[]
-  aired_year?: number | null
-}
-
-export async function findOrCreateAnime(
-  input: FindOrCreateAnimeInput
-) {
+// Il client invia solo l'id MyAnimeList; i metadati vengono letti da AniList
+// sul server, così nessuno può salvare titolo/episodi falsi condivisi da tutti.
+export async function findOrCreateAnime(malIdInput: number) {
   const supabase = await createClient()
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    throw new Error("Unauthorized")
+  }
+
+  const malId = parseMalId(malIdInput)
+
+  if (malId === null) {
+    throw new Error("Invalid anime reference")
+  }
 
   const { data: existing, error: existingError } = await supabase
     .from("anime")
     .select("*")
-    .eq("mal_id", input.mal_id)
+    .eq("mal_id", malId)
     .maybeSingle()
 
   if (existingError) {
@@ -31,38 +40,52 @@ export async function findOrCreateAnime(
     return existing
   }
 
-  const { data: created, error: createError } = await supabase
+  let anime
+
+  try {
+    anime = await fetchAniListAnimeByMalId(malId)
+  } catch {
+    throw new Error(
+      "The anime database is temporarily unavailable. Try again in a moment."
+    )
+  }
+
+  if (!anime) {
+    throw new Error("This anime could not be found on AniList")
+  }
+
+  // Users cannot insert into `anime` (RLS/grants): only this action writes,
+  // with the service role, after the AniList lookup above.
+  let admin
+
+  try {
+    admin = createAdminClient()
+  } catch {
+    console.error("findOrCreateAnime: service role key is not configured")
+    throw new Error("Proposing new anime is temporarily unavailable")
+  }
+
+  const { data: created, error: createError } = await admin
     .from("anime")
-    .insert({
-      mal_id: input.mal_id,
-      title: input.title,
-      image_url: input.image_url ?? null,
-      synopsis: input.synopsis ?? null,
-      episodes: input.episodes ?? null,
-      genres: input.genres ?? null,
-      aired_year: input.aired_year ?? null,
-    })
+    .insert(anime)
     .select()
     .single()
 
   if (createError) {
-    console.error("findOrCreateAnime insert error:", createError)
-
-    // Race condition: due utenti cercano lo stesso anime nello stesso istante,
-    // il secondo insert fallisce per via del vincolo unique su mal_id.
+    // Race condition: due utenti propongono lo stesso anime nello stesso
+    // istante, il secondo insert fallisce per il vincolo unique su mal_id.
     if (createError.code === "23505") {
       const { data: retry } = await supabase
         .from("anime")
         .select("*")
-        .eq("mal_id", input.mal_id)
+        .eq("mal_id", malId)
         .single()
 
       if (retry) return retry
     }
 
-        throw new Error(
-      `Failed to save anime: ${createError.message}`
-    )
+    console.error("findOrCreateAnime insert error:", createError.code)
+    throw new Error("Failed to save anime")
   }
 
   return created

@@ -13,7 +13,7 @@ returned by `getClubContext` as `appNotifications`.
 | --- | --- | --- |
 | `SEASON_STARTED` | Season is `ACTIVE` | All members |
 | `REVIEW_AVAILABLE` | Season is `REVIEW` and the member hasn't reviewed yet | The member |
-| `REVEAL_READY` | Every member has submitted a review | The owner |
+| `REVEAL_READY` | Every participating (not skipped) member has submitted a review | The owner |
 
 Each notification carries a `title`, `body`, `actionLabel` and a `priority`
 (`info | warning | success`) for styling.

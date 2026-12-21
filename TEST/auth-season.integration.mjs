@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto"
 import { before, describe, it } from "node:test"
 import { createClient } from "@supabase/supabase-js"
 
+import {
+  getProposalConflictMessage,
+  isOpenSeasonConflict,
+} from "../lib/season/unique-conflicts.mjs"
+
 const supabaseUrl = process.env.TEST_SUPABASE_URL
 const anonKey = process.env.TEST_SUPABASE_ANON_KEY
 assert.ok(supabaseUrl, "Run this suite through npm run test:integration")
@@ -123,6 +128,20 @@ describe("local Supabase account and season flow", () => {
       .select("id, mal_id, episodes")
       .in("mal_id", [9900001, 9900002])
     assertNoError(animeRows.error)
+    const directAnimeInsert = await member.supabase.from("anime").insert({
+      mal_id: 9900999,
+      title: "Forged anime",
+      episodes: 1,
+    })
+    assert.ok(directAnimeInsert.error, "Users cannot write the shared anime cache directly")
+
+    const forgedEpisodes = await owner.supabase
+      .from("anime")
+      .update({ episodes: 1 })
+      .eq("mal_id", 9900002)
+      .select("id")
+    assert.ok(forgedEpisodes.error || forgedEpisodes.data.length === 0)
+
     const firstAnime = animeRows.data.find((anime) => anime.mal_id === 9900001)
     const selectedAnime = animeRows.data.find((anime) => anime.mal_id === 9900002)
     assert.ok(firstAnime && selectedAnime, "Seed anime fixtures are required")
@@ -142,6 +161,15 @@ describe("local Supabase account and season flow", () => {
     assertNoError(seasonResult.error)
     const seasonId = seasonResult.data.id
 
+    const duplicateOpenSeason = await owner.supabase.from("seasons").insert({
+      title: `Duplicate Season ${suffix}`,
+      club_id: club.id,
+      created_by: owner.user.id,
+      status: "PROPOSAL",
+    })
+    assert.equal(duplicateOpenSeason.error?.code, "23505")
+    assert.equal(isOpenSeasonConflict(duplicateOpenSeason.error), true)
+
     const ownerProposal = await owner.supabase.from("anime_proposals").insert({
       season_id: seasonId,
       user_id: owner.user.id,
@@ -155,6 +183,18 @@ describe("local Supabase account and season flow", () => {
       .eq("season_id", seasonId)
     assertNoError(hiddenProposals.error)
     assert.equal(hiddenProposals.data.length, 0)
+
+    // The member cannot see the owner's proposal, so only the database
+    // constraint can reject the same anime; the message must stay specific.
+    const duplicateAnimeProposal = await member.supabase.from("anime_proposals").insert({
+      season_id: seasonId,
+      user_id: member.user.id,
+      anime_id: firstAnime.id,
+    })
+    assert.equal(
+      getProposalConflictMessage(duplicateAnimeProposal.error),
+      "This anime has already been proposed"
+    )
 
     const memberProposal = await member.supabase.from("anime_proposals").insert({
       season_id: seasonId,
@@ -303,5 +343,259 @@ describe("local Supabase account and season flow", () => {
       .single()
     assertNoError(finishedSeason.error)
     assert.equal(finishedSeason.data.status, "FINISHED")
+  })
+
+  it("skips members, limits joining to before REVIEW and lets the owner change the winner", async () => {
+    const third = await createTestAccount("third")
+    const late = await createTestAccount("late")
+    const reviewJoiner = await createTestAccount("review-joiner")
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 10)
+
+    async function phaseProgress(account, seasonId) {
+      const result = await account.supabase.rpc("get_season_phase_progress", {
+        p_season_id: seasonId,
+      })
+      assertNoError(result.error)
+      const row = Array.isArray(result.data) ? result.data[0] : result.data
+      return [row.participant_count, row.completed_count]
+    }
+
+    async function seasonStatus(seasonId) {
+      const result = await owner.supabase
+        .from("seasons")
+        .select("status, selected_anime_id")
+        .eq("id", seasonId)
+        .single()
+      assertNoError(result.error)
+      return result.data
+    }
+
+    async function skip(seasonId, account, phase, scope) {
+      return owner.supabase.from("season_member_skips").insert({
+        season_id: seasonId,
+        user_id: account.user.id,
+        phase,
+        scope,
+        created_by: owner.user.id,
+      })
+    }
+
+    const clubResult = await owner.supabase
+      .from("clubs")
+      .insert({
+        name: `Participation Club ${suffix}`,
+        slug: `participation-${suffix}`,
+        invite_code: `p${suffix}`,
+        created_by: owner.user.id,
+      })
+      .select("id, invite_code")
+      .single()
+    assertNoError(clubResult.error)
+    const club = clubResult.data
+
+    assertNoError(
+      (await owner.supabase.from("club_members").insert({
+        club_id: club.id,
+        user_id: owner.user.id,
+        role: "OWNER",
+      })).error
+    )
+
+    for (const account of [member, third]) {
+      const joined = await account.supabase.rpc("join_club_by_invite_code", {
+        p_invite_code: club.invite_code,
+      })
+      assertNoError(joined.error)
+    }
+
+    const animeRows = await owner.supabase
+      .from("anime")
+      .select("id, mal_id")
+      .in("mal_id", [9900001, 9900002])
+    assertNoError(animeRows.error)
+    const ownerAnime = animeRows.data.find((anime) => anime.mal_id === 9900001)
+    const memberAnime = animeRows.data.find((anime) => anime.mal_id === 9900002)
+
+    const seasonResult = await owner.supabase
+      .from("seasons")
+      .insert({
+        title: `Participation Season ${suffix}`,
+        club_id: club.id,
+        created_by: owner.user.id,
+        status: "PROPOSAL",
+        minimum_episodes: 2,
+      })
+      .select("id")
+      .single()
+    assertNoError(seasonResult.error)
+    const seasonId = seasonResult.data.id
+
+    // PROPOSAL: third does not propose; a phase-only skip unblocks the club.
+    assertNoError((await owner.supabase.from("anime_proposals").insert({
+      season_id: seasonId, user_id: owner.user.id, anime_id: ownerAnime.id,
+    })).error)
+    assertNoError((await member.supabase.from("anime_proposals").insert({
+      season_id: seasonId, user_id: member.user.id, anime_id: memberAnime.id,
+    })).error)
+    assert.deepEqual(await phaseProgress(owner, seasonId), [3, 2])
+
+    const memberSkip = await member.supabase.from("season_member_skips").insert({
+      season_id: seasonId,
+      user_id: third.user.id,
+      phase: "PROPOSAL",
+      scope: "PHASE",
+      created_by: member.user.id,
+    })
+    assert.ok(memberSkip.error, "Only the owner can skip members")
+
+    const wrongPhaseSkip = await skip(seasonId, third, "ACTIVE", "PHASE")
+    assert.ok(wrongPhaseSkip.error, "Skips are created for the current phase only")
+
+    assertNoError((await skip(seasonId, third, "PROPOSAL", "PHASE")).error)
+    assert.deepEqual(await phaseProgress(member, seasonId), [2, 2])
+
+    const skippedProposal = await third.supabase.from("anime_proposals").insert({
+      season_id: seasonId, user_id: third.user.id, anime_id: ownerAnime.id,
+    })
+    assert.ok(skippedProposal.error, "A skipped member cannot propose")
+
+    assertNoError((await owner.supabase
+      .from("seasons").update({ status: "CHALLENGE" }).eq("id", seasonId)).error)
+
+    // CHALLENGE: the owner picks a winner, then changes it atomically.
+    const firstWinner = await owner.supabase.rpc("set_season_challenge_winner", {
+      p_season_id: seasonId,
+      p_winner_user_id: owner.user.id,
+      p_method: "Coin flip",
+    })
+    assertNoError(firstWinner.error)
+    assert.equal((await seasonStatus(seasonId)).selected_anime_id, ownerAnime.id)
+
+    const memberWinner = await member.supabase.rpc("set_season_challenge_winner", {
+      p_season_id: seasonId,
+      p_winner_user_id: member.user.id,
+      p_method: "Self-declared",
+    })
+    assert.ok(memberWinner.error, "Only the owner can change the winner")
+
+    const changedWinner = await owner.supabase.rpc("set_season_challenge_winner", {
+      p_season_id: seasonId,
+      p_winner_user_id: member.user.id,
+      p_method: "Rematch",
+      p_notes: "Best of three",
+    })
+    assertNoError(changedWinner.error)
+    assert.equal((await seasonStatus(seasonId)).selected_anime_id, memberAnime.id)
+
+    const challenges = await owner.supabase
+      .from("season_challenges")
+      .select("winner_user_id, method")
+      .eq("season_id", seasonId)
+    assertNoError(challenges.error)
+    assert.deepEqual(challenges.data, [{ winner_user_id: member.user.id, method: "Rematch" }])
+
+    const noProposalWinner = await owner.supabase.rpc("set_season_challenge_winner", {
+      p_season_id: seasonId,
+      p_winner_user_id: third.user.id,
+      p_method: "Invalid",
+    })
+    assert.ok(noProposalWinner.error, "The winner must have a proposal")
+
+    assertNoError((await owner.supabase.from("seasons").update({
+      status: "INTEREST_VOTING",
+      deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
+    }).eq("id", seasonId)).error)
+
+    // INTEREST_VOTING: the phase-only skip expired; member is skipped for the
+    // rest of the season, and the season starts once the others voted.
+    assert.deepEqual(await phaseProgress(owner, seasonId), [3, 0])
+    assertNoError((await skip(seasonId, member, "INTEREST_VOTING", "REST_OF_SEASON")).error)
+    assert.deepEqual(await phaseProgress(owner, seasonId), [2, 0])
+
+    for (const account of [owner, third]) {
+      assertNoError((await account.supabase.from("interest_votes").insert({
+        season_id: seasonId, user_id: account.user.id, anime_id: memberAnime.id, score: 7,
+      })).error)
+    }
+    assert.equal((await seasonStatus(seasonId)).status, "ACTIVE")
+
+    // ACTIVE: a late joiner can join but must vote before tracking progress.
+    assertNoError((await late.supabase.rpc("join_club_by_invite_code", {
+      p_invite_code: club.invite_code,
+    })).error)
+    assert.deepEqual(await phaseProgress(owner, seasonId), [3, 0])
+
+    const progressWithoutVote = await late.supabase.from("episode_progress").insert({
+      season_id: seasonId, user_id: late.user.id, episodes_watched: 1,
+    })
+    assert.ok(progressWithoutVote.error, "Progress requires an interest vote")
+
+    assertNoError((await late.supabase.from("interest_votes").insert({
+      season_id: seasonId, user_id: late.user.id, anime_id: memberAnime.id, score: 5,
+    })).error)
+
+    const skippedVote = await member.supabase.from("interest_votes").insert({
+      season_id: seasonId, user_id: member.user.id, anime_id: memberAnime.id, score: 9,
+    })
+    assert.ok(skippedVote.error, "A member skipped for the rest of the season cannot vote")
+
+    for (const account of [owner, third, late]) {
+      assertNoError((await account.supabase.from("episode_progress").insert({
+        season_id: seasonId, user_id: account.user.id, episodes_watched: 2,
+      })).error)
+    }
+    assert.deepEqual(await phaseProgress(owner, seasonId), [3, 3])
+
+    assertNoError((await owner.supabase
+      .from("seasons").update({ status: "REVIEW" }).eq("id", seasonId)).error)
+
+    // REVIEW: nobody new can join; existing members re-join idempotently.
+    const closedJoin = await reviewJoiner.supabase.rpc("join_club_by_invite_code", {
+      p_invite_code: club.invite_code,
+    })
+    assert.ok(closedJoin.error, "Joining is closed during REVIEW")
+    assert.match(closedJoin.error.message, /JOIN_CLOSED_DURING_REVIEW/)
+    assertNoError((await third.supabase.rpc("join_club_by_invite_code", {
+      p_invite_code: club.invite_code,
+    })).error)
+
+    assertNoError((await skip(seasonId, late, "REVIEW", "PHASE")).error)
+    assert.deepEqual(await phaseProgress(owner, seasonId), [2, 0])
+
+    for (const account of [owner, third]) {
+      assertNoError((await account.supabase.from("final_reviews").insert({
+        season_id: seasonId,
+        user_id: account.user.id,
+        story: 7, characters: 7, animation: 7, soundtrack: 7,
+        world_building: 7, pacing: 7, emotional_impact: 7, overall: 7,
+        locked: true, revealed: false,
+      })).error)
+    }
+
+    const reveal = await owner.supabase.rpc("reveal_season_reviews", {
+      p_season_id: seasonId,
+    })
+    assertNoError(reveal.error)
+    assert.equal(reveal.data, 2)
+    assert.equal((await seasonStatus(seasonId)).status, "FINISHED")
+
+    // A new season starts with everyone taking part and joining open again.
+    const nextSeason = await owner.supabase
+      .from("seasons")
+      .insert({
+        title: `Next Season ${suffix}`,
+        club_id: club.id,
+        created_by: owner.user.id,
+        status: "PROPOSAL",
+      })
+      .select("id")
+      .single()
+    assertNoError(nextSeason.error)
+    assert.deepEqual(await phaseProgress(owner, nextSeason.data.id), [4, 0])
+
+    assertNoError((await reviewJoiner.supabase.rpc("join_club_by_invite_code", {
+      p_invite_code: club.invite_code,
+    })).error)
+    assert.deepEqual(await phaseProgress(owner, nextSeason.data.id), [5, 0])
   })
 })

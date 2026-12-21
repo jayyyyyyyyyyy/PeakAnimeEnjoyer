@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { getProposalConflictMessage } from "@/lib/season/unique-conflicts.mjs"
+import { assertNotSkipped } from "@/lib/data/participation"
 
 interface ProposalQueryRow {
   user_id: string
@@ -58,6 +60,8 @@ export async function submitProposal(
     throw new Error("Only club members can submit proposals")
   }
 
+  await assertNotSkipped(supabase, season.id, user.id, season.status)
+
   // proposta già presente per utente
 
   const { data: existingUserProposal } =
@@ -74,21 +78,9 @@ export async function submitProposal(
     )
   }
 
-  // anime già proposto
-
-  const { data: existingAnimeProposal } =
-    await supabase
-      .from("anime_proposals")
-      .select("id")
-      .eq("season_id", seasonId)
-      .eq("anime_id", animeId)
-      .maybeSingle()
-
-  if (existingAnimeProposal) {
-    throw new Error(
-      "This anime has already been proposed"
-    )
-  }
+  // Anime già proposto da un altro membro: durante PROPOSAL le RLS nascondono
+  // le proposte altrui, quindi lo rileva solo il vincolo
+  // anime_proposals_season_id_anime_id_key all'insert (vedi sotto).
 
   const { data, error } = await supabase
     .from("anime_proposals")
@@ -100,6 +92,12 @@ export async function submitProposal(
     })
     .select()
     .single()
+
+  const conflictMessage = getProposalConflictMessage(error)
+
+  if (conflictMessage) {
+    throw new Error(conflictMessage)
+  }
 
   if (error) {
     console.error(error)

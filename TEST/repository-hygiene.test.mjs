@@ -1,0 +1,34 @@
+import assert from "node:assert/strict"
+import { access, readdir, readFile } from "node:fs/promises"
+import { describe, it } from "node:test"
+
+async function exists(path) {
+  try {
+    await access(new URL(path, import.meta.url))
+    return true
+  } catch {
+    return false
+  }
+}
+
+describe("repository hygiene", () => {
+  it("does not ship manual test routes", async () => {
+    const routes = await readdir(new URL("../app/", import.meta.url))
+    assert.deepEqual(
+      routes.filter((name) => /^test[-_]/i.test(name)),
+      []
+    )
+  })
+
+  it("removes the legacy challenge-winner action that moved seasons to REVEALED", async () => {
+    // CHALLENGE -> REVEALED is rejected by the status trigger after the
+    // challenge row is already inserted, leaving the season stuck.
+    assert.equal(await exists("../app/actions/challenge-winner.ts"), false)
+
+    const transitions = await readFile(
+      new URL("../app/actions/season-transition.ts", import.meta.url),
+      "utf8"
+    )
+    assert.match(transitions, /export async function setChallengeWinner/)
+  })
+})

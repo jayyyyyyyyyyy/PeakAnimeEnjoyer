@@ -9,6 +9,8 @@ declare
   v_invalid_season_id uuid;
   v_finished_season_id uuid;
   v_legacy_season_id uuid;
+  v_legacy_club_id uuid := gen_random_uuid();
+  v_open_club_id uuid := gen_random_uuid();
   v_rejected boolean;
 begin
   insert into auth.users (id, aud, role, email)
@@ -59,11 +61,37 @@ begin
     raise exception 'Expected FINISHED -> ACTIVE to be rejected';
   end if;
 
+  -- 'Rejected jump' is still open in v_club_id, so the legacy season needs
+  -- its own club (one open season per club).
+  insert into public.clubs (id, name, slug, invite_code, created_by)
+  values (v_legacy_club_id, 'Legacy test', v_legacy_club_id::text, v_legacy_club_id::text, v_user_id);
+
   insert into public.seasons (title, club_id, created_by, status)
-  values ('Legacy revealed', v_club_id, v_user_id, 'REVEALED')
+  values ('Legacy revealed', v_legacy_club_id, v_user_id, 'REVEALED')
   returning id into v_legacy_season_id;
 
   update public.seasons set status = 'ACTIVE' where id = v_legacy_season_id;
+
+  -- A club may have only one non-finished season; finished ones do not count.
+  insert into public.clubs (id, name, slug, invite_code, created_by)
+  values (v_open_club_id, 'Open season test', v_open_club_id::text, v_open_club_id::text, v_user_id);
+
+  insert into public.seasons (title, club_id, created_by, status)
+  values ('Finished history', v_open_club_id, v_user_id, 'FINISHED');
+
+  insert into public.seasons (title, club_id, created_by, status)
+  values ('Current season', v_open_club_id, v_user_id, 'PROPOSAL');
+
+  v_rejected := false;
+  begin
+    insert into public.seasons (title, club_id, created_by, status)
+    values ('Concurrent duplicate', v_open_club_id, v_user_id, 'PROPOSAL');
+  exception when unique_violation then
+    v_rejected := true;
+  end;
+  if not v_rejected then
+    raise exception 'Expected a second open season in the same club to be rejected';
+  end if;
 end;
 $$;
 

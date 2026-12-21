@@ -226,15 +226,8 @@ export function AnimeProposalForm({
     setSubmittingId(anime.mal_id)
 
     try {
-      const localAnime = await findOrCreateAnime({
-        mal_id: anime.mal_id,
-        title: anime.title,
-        image_url: anime.imageUrl,
-        synopsis: anime.synopsis,
-        episodes: anime.episodes,
-        genres: anime.genres,
-        aired_year: anime.year,
-      })
+      // Only the id is sent: the server reads the metadata from AniList.
+      const localAnime = await findOrCreateAnime(anime.mal_id)
 
       await submitProposal(seasonId, localAnime.id)
 

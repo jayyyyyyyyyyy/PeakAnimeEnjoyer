@@ -61,9 +61,10 @@ other members' `final_reviews` rows are readable only when `revealed = true`
 ### Reveal
 
 `reveal-reviews.ts::revealReviews` — owner only. It checks (via the
-`get_review_submission_count` RPC) that every member has submitted, sets all the
-season's reviews `revealed = true`, and moves the season straight to
-`FINISHED`.
+`get_season_phase_progress` RPC) that every participant — members not skipped
+in `REVIEW` — has submitted, then the `reveal_season_reviews` RPC sets all the
+season's reviews `revealed = true` and moves the season straight to
+`FINISHED` in one transaction. Skipped members do not write a review.
 
 ## Reveal screen
 

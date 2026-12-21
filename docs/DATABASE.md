@@ -15,7 +15,8 @@ profiles (1) ──< club_members >── (1) clubs
                                                  ├──< season_challenges
                                                  ├──< interest_votes
                                                  ├──< episode_progress
-                                                 └──< final_reviews
+                                                 ├──< final_reviews
+                                                 └──< season_member_skips
 ```
 
 ## Tables
@@ -39,17 +40,22 @@ One watching cycle for a club. Key columns:
 
 `status` ∈ `PROPOSAL | CHALLENGE | INTEREST_VOTING | ACTIVE | REVIEW | REVEALED
 | FINISHED`. A club may have **at most one non-`FINISHED` season** at a time
-(enforced in `createSeason`). See [SEASON-LIFECYCLE.md](./SEASON-LIFECYCLE.md).
+(checked in `createSeason` and enforced by the partial unique index
+`seasons_one_open_per_club`, so concurrent requests cannot open two). See [SEASON-LIFECYCLE.md](./SEASON-LIFECYCLE.md).
 
 ### `anime`
 Cached anime metadata. Keyed by `mal_id` (unique; historical name — data now
 comes from AniList). Columns: `title`, `image_url`, `synopsis`, `episodes`,
-`genres`, `aired_year`.
+`genres`, `aired_year`. Authenticated users can only read it; rows are
+inserted by `findOrCreateAnime` with the service role after a server-side
+AniList lookup.
 
 ### `anime_proposals`
 Each member proposes one anime per season. `season_id`, `user_id`, `anime_id`,
-`revealed`. Constraints in the app: one proposal per user per season, and each
-anime can only be proposed once per season.
+`revealed`. Database constraints: one proposal per user per season, and each
+anime can only be proposed once per season. During `PROPOSAL` RLS hides other
+members' proposals, so a duplicate anime is detected only by the unique
+constraint; `submitProposal` maps that error to a specific message.
 
 ### `season_challenges`
 Records how the season's anime was chosen.
@@ -81,6 +87,14 @@ an optional `review` text (≤ 1000 chars); and two flags: `locked` (set true on
 submit — reviews are immutable) and `revealed` (set true by the owner at
 reveal). One review per user per season. See
 [features/review-system.md](./features/review-system.md).
+
+### `season_member_skips`
+Members the owner excluded from a phase. `season_id`, `user_id`, `phase` (the
+phase the skip was created in), `scope` ∈ `PHASE | REST_OF_SEASON`,
+`created_by`. One row per member per phase; `PHASE` is not allowed in
+`CHALLENGE`. Readable by club members; only the owner can insert (for the
+season's current phase) or delete (while the season is open). Rows belong to
+the season, so a new season starts with no skips.
 
 ## Row Level Security — intended after hardening
 
@@ -118,12 +132,27 @@ that everyone proposed without exposing proposal identities or anime early.
 
 ### `join_club_by_invite_code(p_invite_code)` (RPC)
 Validates the invite code and inserts the caller as `MEMBER`; clients cannot
-choose a role when joining.
+choose a role when joining. New members are rejected with
+`JOIN_CLOSED_DURING_REVIEW` while the club's season is in `REVIEW`.
+
+### `get_season_phase_progress(p_season_id)` (RPC)
+Returns `participant_count` (members not skipped in the current phase) and
+`completed_count` (proposals, votes, members at the episode goal or locked
+reviews, depending on the phase) without exposing individual rows. Used by the
+transition actions and the club view.
+
+### `set_season_challenge_winner(p_season_id, p_winner_user_id, p_method, p_notes)` (RPC)
+Owner only, during `CHALLENGE`. Upserts the `season_challenges` row and sets
+`seasons.selected_anime_id` in one transaction, so the winner can be changed.
+
+### `private.is_skipped_in_current_phase(season, user)` / `private.season_phase_participants(season)`
+Helpers shared by the RLS policies, the auto-start trigger and the RPCs.
 
 ### `start_season_after_interest_votes` (trigger)
-`AFTER INSERT OR UPDATE ON interest_votes`. After hardening, counts votes from
-club members only and flips the season `INTEREST_VOTING → ACTIVE` when all
-members have voted. The owner can also call `finishInterestVoting` manually.
+`AFTER INSERT OR UPDATE ON interest_votes`, and `AFTER INSERT ON
+season_member_skips`. Counts votes from participants only and flips the season
+`INTEREST_VOTING → ACTIVE` when every participant has voted. The owner can
+also call `finishInterestVoting` manually.
 
 ## Migrations
 
@@ -136,6 +165,9 @@ Tracked migrations, in timestamp order:
 | `20261213230000_enforce_season_status_transitions.sql` | Rejects illegal season status changes at the database layer |
 | `20261214090000_install_auth_profile_trigger.sql` | Installs the Auth user trigger that creates profiles on signup |
 | `20261217120000_scope_interest_vote_reads.sql` | Limits individual interest-vote reads to the authenticated club member who cast them |
+| `20261221120000_one_open_season_per_club.sql` | Partial unique index: at most one non-`FINISHED` season per club |
+| `20261221130000_season_participation_rules.sql` | Member skips, participant-based counts, no joining during `REVIEW`, interest vote before progress, atomic challenge winner |
+| `20261221140000_restrict_anime_writes.sql` | Removes user insert/update/delete on the shared `anime` cache |
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through
@@ -144,6 +176,11 @@ archived migrations in `docs/archive/legacy-supabase-migrations/` were not
 applied through the tracked history and some conflict with the live schema.
 Future database changes should be added as new migrations and reviewed before
 applying them to the hosted project.
+
+Migrations through `20261221130000` are applied to the hosted project.
+`20261221140000_restrict_anime_writes.sql` is **not yet applied**: first set
+`SUPABASE_SERVICE_ROLE_KEY` in the hosting environment and deploy the matching
+app code, otherwise proposing an uncached anime fails.
 
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on

@@ -65,6 +65,9 @@ export default async function ClubPage({
       proposalCount={context.proposalCount}
       progress={context.progress}
       clubProgress={context.clubProgress}
+      participants={context.participants}
+      phaseProgress={context.phaseProgress}
+      currentUserSkipped={context.currentUserSkipped}
       reviewSummary={context.reviewSummary}
       hallOfFameRankings={context.hallOfFameRankings}
       profileStats={context.profileStats}

@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function updateEpisodeProgress(
   seasonId: string,
@@ -45,6 +46,20 @@ export async function updateEpisodeProgress(
     throw new Error("Only club members can update progress")
   }
 
+  await assertNotSkipped(supabase, season.id, user.id, season.status)
+
+  // Every member, late joiners included, votes before logging progress.
+  const { data: interestVote } = await supabase
+    .from("interest_votes")
+    .select("id")
+    .eq("season_id", seasonId)
+    .eq("user_id", user.id)
+    .maybeSingle()
+
+  if (!interestVote) {
+    throw new Error("Submit your interest vote before tracking progress")
+  }
+
   const { data: anime } = await supabase
     .from("anime")
     .select("episodes")
@@ -60,7 +75,7 @@ export async function updateEpisodeProgress(
     .select("*")
     .eq("season_id", seasonId)
     .eq("user_id", user.id)
-    .single()
+    .maybeSingle()
 
   if (!existingProgress) {
     const { error } = await supabase
