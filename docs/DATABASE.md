@@ -177,10 +177,10 @@ applied through the tracked history and some conflict with the live schema.
 Future database changes should be added as new migrations and reviewed before
 applying them to the hosted project.
 
-Migrations through `20261221130000` are applied to the hosted project.
-`20261221140000_restrict_anime_writes.sql` is **not yet applied**: first set
-`SUPABASE_SERVICE_ROLE_KEY` in the hosting environment and deploy the matching
-app code, otherwise proposing an uncached anime fails.
+Migrations through `20261221140000` are applied to the hosted project. Since
+`20261221140000_restrict_anime_writes.sql`, only the service role can write
+`anime`: any deployment of the app needs `SUPABASE_SERVICE_ROLE_KEY` in its
+environment, otherwise proposing an uncached anime fails.
 
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on
