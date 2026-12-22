@@ -119,6 +119,7 @@ modals. Screens under `components/screens/` compose feature cards from
 | `lib/supabase/server.ts` → `createClient()` | Server components & server actions. Cookie-based auth — use this for anything touching the authenticated user. |
 | `lib/supabase/client.ts` → `createClient()` | Browser (client components), e.g. login and logout. |
 | `lib/supabase.ts` → `supabase` | Bare anon client, no session. Legacy; prefer the two above. |
+| `lib/supabase/admin.ts` → `createAdminClient()` | Service role, bypasses RLS. Server actions only, after checking the user; today only for inserts into the shared `anime` cache. |
 
 ## Authentication
 
@@ -132,8 +133,13 @@ club/dashboard routes redirect to `/login` when there is no session, and
 
 Anime search in the proposal form queries the **AniList GraphQL API**
 (`https://graphql.anilist.co`, with retry/backoff in
-`components/season/anime-proposal-form.tsx`). Selected anime are persisted via
-`findOrCreateAnime` (`app/actions/anime.ts`) into the `anime` table, keyed by
-`mal_id`. The `mal_id` column name is historical (an earlier Jikan/MAL
+`components/season/anime-proposal-form.tsx`). When a member proposes, the
+browser sends only the MyAnimeList id to `findOrCreateAnime`
+(`app/actions/anime.ts`); the server reads title, image, episodes, genres and
+year from AniList itself (`lib/anime/anilist.mjs`) and persists them into the
+`anime` table with the service-role client, keyed by `mal_id`. Users have
+read-only access to `anime`. Browser-supplied metadata is never stored,
+because the row is shared by every club and `episodes` caps goals and
+progress. The `mal_id` column name is historical (an earlier Jikan/MAL
 integration); data now originates from AniList. The insert handles the
 unique-constraint race when two members pick the same anime simultaneously.

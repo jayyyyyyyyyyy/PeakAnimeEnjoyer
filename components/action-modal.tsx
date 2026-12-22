@@ -5,30 +5,36 @@ import { Check, Minus, Plus, X } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { updateEpisodeProgress } from "@/app/actions/progress"
+import type { EpisodeProgress, Season } from "@/lib/types/club"
 
 interface ActionModalProps {
-  isOpen: boolean
   onClose: () => void
-  seasonId: string
+  season: Season | null
+  progress: EpisodeProgress | null
 }
 
 export function ActionModal({
-  isOpen,
   onClose,
-  seasonId,
+  season,
+  progress,
 }: ActionModalProps) {
-  const [episode, setEpisode] = useState(16)
+  const [episode, setEpisode] = useState(progress?.episodes_watched ?? 0)
   const [saved, setSaved] = useState(false)
-  const maxEpisodes = 28
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [isSaving, setIsSaving] = useState(false)
   const router = useRouter()
+  const totalEpisodes = season?.anime?.episodes ?? null
 
   const handleSave = async () => {
-    if (!seasonId) {
+    if (!season || season.status !== "ACTIVE") {
       return
     }
 
+    setSaveError(null)
+    setIsSaving(true)
+
     try {
-      await updateEpisodeProgress(seasonId, episode)
+      await updateEpisodeProgress(season.id, episode)
 
       setSaved(true)
       router.refresh()
@@ -38,11 +44,45 @@ export function ActionModal({
         onClose()
       }, 1500)
     } catch (error) {
-      console.error(error)
+      // e.g. "Submit your interest vote before tracking progress"
+      setSaveError(
+        error instanceof Error ? error.message : "Unable to save progress."
+      )
+    } finally {
+      setIsSaving(false)
     }
   }
 
-  if (!isOpen) return null
+  if (!season || season.status !== "ACTIVE") {
+    return (
+      <div className="fixed inset-0 z-[100] flex items-end justify-center">
+        <button
+          aria-label="Close progress dialog"
+          className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+          onClick={onClose}
+        />
+        <div className="relative w-full max-w-lg rounded-t-3xl border-t border-white/10 bg-[#0d0f1a] p-6 pb-10">
+          <button
+            onClick={onClose}
+            className="absolute right-4 top-4 h-8 w-8 rounded-full bg-white/10 text-white/70"
+          >
+            <X className="mx-auto h-4 w-4" />
+          </button>
+          <h2 className="mt-4 text-center text-2xl font-bold text-white">
+            Progress unavailable
+          </h2>
+          <p className="mt-3 text-center text-sm text-white/60">
+            Episode progress can be updated while the season is active.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const currentTitle = season.anime?.title ?? season.title
+  const progressPercent = totalEpisodes
+    ? Math.min(Math.round((episode / totalEpisodes) * 100), 100)
+    : null
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center">
@@ -88,7 +128,8 @@ export function ActionModal({
 
             <div className="flex items-center justify-center gap-6 mb-6">
               <button
-                onClick={() => setEpisode(Math.max(0, episode - 1))}
+                aria-label="Decrease watched episodes"
+                onClick={() => setEpisode((current) => Math.max(0, current - 1))}
                 className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center active:scale-95 transition-transform"
               >
                 <Minus className="w-6 h-6 text-white" />
@@ -105,7 +146,14 @@ export function ActionModal({
               </div>
 
               <button
-                onClick={() => setEpisode(Math.min(maxEpisodes, episode + 1))}
+                aria-label="Increase watched episodes"
+                onClick={() =>
+                  setEpisode((current) =>
+                    totalEpisodes === null
+                      ? current + 1
+                      : Math.min(totalEpisodes, current + 1)
+                  )
+                }
                 className="w-14 h-14 rounded-2xl bg-white/10 flex items-center justify-center active:scale-95 transition-transform"
               >
                 <Plus className="w-6 h-6 text-white" />
@@ -119,48 +167,62 @@ export function ActionModal({
                 </span>
 
                 <span className="text-sm font-bold text-[#8B5CF6]">
-                  {Math.round((episode / maxEpisodes) * 100)}%
+                  {progressPercent === null
+                    ? `${episode} episodes`
+                    : `${progressPercent}%`}
                 </span>
               </div>
 
-              <div className="h-3 rounded-full bg-[#0F172A] overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#F59E0B] transition-all duration-300"
-                  style={{ width: `${(episode / maxEpisodes) * 100}%` }}
-                />
-              </div>
+              {totalEpisodes !== null && (
+                <>
+                  <div className="h-3 overflow-hidden rounded-full bg-[#0F172A]">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#8B5CF6] to-[#F59E0B] transition-all duration-300"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
 
-              <div className="flex justify-between mt-2 text-xs text-white/40">
-                <span>0</span>
-                <span>{maxEpisodes} episodes</span>
-              </div>
+                  <div className="mt-2 flex justify-between text-xs text-white/40">
+                    <span>0</span>
+                    <span>{totalEpisodes} episodes</span>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="flex items-center gap-3 mb-6 p-3 rounded-xl bg-white/5">
-              <div
-                className="w-12 h-12 rounded-xl bg-cover bg-center"
-                style={{
-                  backgroundImage:
-                    "url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=200&auto=format&fit=crop&q=60')",
-                }}
-              />
+              {season.anime?.image_url ? (
+                <div
+                  aria-hidden="true"
+                  className="h-12 w-12 rounded-xl bg-cover bg-center"
+                  style={{ backgroundImage: `url("${season.anime.image_url}")` }}
+                />
+              ) : null}
 
               <div>
                 <p className="font-semibold text-white">
-                  Frieren
+                  {currentTitle}
                 </p>
 
                 <p className="text-xs text-white/50">
-                  Season #1 - 28 episodes
+                  {season.title}
+                  {totalEpisodes !== null && ` · ${totalEpisodes} episodes`}
                 </p>
               </div>
             </div>
 
+            {saveError && (
+              <p role="alert" className="mb-3 text-center text-sm text-red-300">
+                {saveError}
+              </p>
+            )}
+
             <button
               onClick={handleSave}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-lg shadow-lg shadow-[#8B5CF6]/30 active:scale-[0.98] transition-transform"
+              disabled={isSaving}
+              className="w-full py-4 rounded-2xl bg-gradient-to-r from-[#8B5CF6] to-[#7C3AED] text-white font-bold text-lg shadow-lg shadow-[#8B5CF6]/30 active:scale-[0.98] transition-transform disabled:opacity-60"
             >
-              Save Progress
+              {isSaving ? "Saving..." : "Save Progress"}
             </button>
           </>
         )}

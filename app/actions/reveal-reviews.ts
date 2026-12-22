@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { getPhaseProgress } from "@/lib/data/participation"
+import { isPhaseComplete } from "@/lib/season/participation.mjs"
 
 export async function revealReviews(
   seasonId: string
@@ -45,27 +47,12 @@ export async function revealReviews(
     )
   }
 
-  const { count: memberCount } = await supabase
-    .from("club_members")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
-    .eq("club_id", season.club_id)
+  // Members skipped in REVIEW do not have to submit a review.
+  const reviewProgress = await getPhaseProgress(supabase, season.id)
 
-  const { data: reviewCountData } = await supabase.rpc(
-    "get_review_submission_count",
-    { p_season_id: season.id }
-  )
-
-  const reviewCount = reviewCountData ?? 0
-
-  if (
-    !memberCount ||
-    reviewCount < memberCount
-  ) {
+  if (!isPhaseComplete(reviewProgress)) {
     throw new Error(
-      "All members must submit a review before reveal."
+      "All participating members must submit a review before reveal."
     )
   }
 
@@ -79,21 +66,12 @@ export async function revealReviews(
     throw new Error("Failed to reveal reviews.")
   }
 
-  if (updatedCount !== reviewCount) {
+  // The RPC reveals the reviews and moves the season to FINISHED atomically.
+  if (
+    typeof updatedCount !== "number" ||
+    updatedCount < reviewProgress.completedCount
+  ) {
     throw new Error("Failed to reveal every review.")
-  }
-
-  const { error: seasonUpdateError } = await supabase
-    .from("seasons")
-    .update({
-      status: "FINISHED",
-    })
-    .eq("id", season.id)
-
-  if (seasonUpdateError) {
-    throw new Error(
-      "Failed to finish season."
-    )
   }
 
   return {

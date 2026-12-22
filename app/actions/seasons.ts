@@ -1,7 +1,9 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { isOpenSeasonConflict } from "@/lib/season/unique-conflicts.mjs"
 
+const OPEN_SEASON_MESSAGE = "A season is already active for this club"
 const DEFAULT_MINIMUM_EPISODES = 12
 const DEFAULT_DURATION_DAYS = 30
 
@@ -29,17 +31,21 @@ export async function createSeason(clubId: string) {
     throw new Error("Only the club owner can create a season")
   }
 
-  const { data: existingSeason } = await supabase
+  // limit(1) instead of maybeSingle(): with more than one open season
+  // maybeSingle() errors and returns no data, which let the check pass.
+  const { data: openSeasons, error: openSeasonsError } = await supabase
     .from("seasons")
-    .select("*")
+    .select("id")
     .eq("club_id", clubId)
     .neq("status", "FINISHED")
-    .maybeSingle()
+    .limit(1)
 
-  if (existingSeason) {
-    throw new Error(
-      "A season is already active for this club"
-    )
+  if (openSeasonsError) {
+    throw new Error("Failed to check existing seasons")
+  }
+
+  if (openSeasons.length > 0) {
+    throw new Error(OPEN_SEASON_MESSAGE)
   }
 
   if (
@@ -78,6 +84,12 @@ export async function createSeason(clubId: string) {
     })
     .select()
     .single()
+
+  // A concurrent request may have created a season after the check above;
+  // the seasons_one_open_per_club index rejects the second insert.
+  if (isOpenSeasonConflict(error)) {
+    throw new Error(OPEN_SEASON_MESSAGE)
+  }
 
   if (error || !season) {
     console.error(error)

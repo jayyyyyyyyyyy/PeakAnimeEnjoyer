@@ -21,6 +21,8 @@ interface SeasonStatusCardProps {
   proposal: AnimeProposal | null
   proposalCount: number
   memberCount: number
+  participantCount: number
+  isSkipped: boolean
 
   challenge: SeasonChallenge | null
   reviewSummary: ReviewSummary
@@ -62,6 +64,8 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
           proposal={props.proposal}
           proposalCount={props.proposalCount}
           memberCount={props.memberCount}
+          participantCount={props.participantCount}
+          isSkipped={props.isSkipped}
           isOwner={props.membership.role === "OWNER"}
           isStartingChallenge={props.isStartingChallenge}
           startError={props.startError}
@@ -80,7 +84,7 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
       )
 
     case "INTEREST_VOTING":
-      if (props.interestVote) {
+      if (props.interestVote || props.isSkipped) {
         return null
       }
 
@@ -98,7 +102,8 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
       )
 
     case "ACTIVE":
-      if (props.interestVote || (props.progress?.episodes_watched ?? 0) > 0) {
+      // Late joiners (and anyone who did not vote) vote before tracking.
+      if (props.interestVote || props.isSkipped) {
         return null
       }
 

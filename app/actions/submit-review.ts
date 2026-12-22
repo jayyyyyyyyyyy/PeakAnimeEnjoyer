@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { assertNotSkipped } from "@/lib/data/participation"
 
 interface SubmitReviewInput {
   seasonId: string
@@ -60,6 +61,8 @@ export async function submitReview(
       "Only club members can submit a review."
     )
   }
+
+  await assertNotSkipped(supabase, season.id, user.id, season.status)
 
   const { data: existingReview } = await supabase
     .from("final_reviews")

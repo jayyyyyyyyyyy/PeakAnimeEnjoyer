@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function submitInterestVote(
   seasonId: string,
@@ -51,6 +52,8 @@ export async function submitInterestVote(
   if (!membership) {
     throw new Error("Only club members can vote")
   }
+
+  await assertNotSkipped(supabase, season.id, user.id, season.status)
 
   const { data: existingVote } = await supabase
     .from("interest_votes")

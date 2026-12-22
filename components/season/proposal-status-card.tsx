@@ -6,6 +6,8 @@ interface ProposalStatusCardProps {
   proposal: AnimeProposal | null
   proposalCount: number
   memberCount: number
+  participantCount: number
+  isSkipped: boolean
   isOwner: boolean
   isStartingChallenge: boolean
   startError: string | null
@@ -17,6 +19,8 @@ export function ProposalStatusCard({
   proposal,
   proposalCount,
   memberCount,
+  participantCount,
+  isSkipped,
   isOwner,
   isStartingChallenge,
   startError,
@@ -38,7 +42,7 @@ export function ProposalStatusCard({
             Waiting for the challenge phase.
           </p>
         </div>
-      ) : (
+      ) : isSkipped ? null : (
         <AnimeProposalForm seasonId={seasonId} />
       )}
 
@@ -48,16 +52,17 @@ export function ProposalStatusCard({
         </p>
 
         <h2 className="text-lg font-bold text-white">
-          {proposalCount} / {memberCount}
+          {proposalCount} / {participantCount}
         </h2>
 
         <p className="text-base text-white/60">
-          Members submitted a proposal
+          Participating members submitted a proposal
         </p>
       </div>
 
       {isOwner &&
-        proposalCount === memberCount &&
+        proposalCount > 0 &&
+        proposalCount >= participantCount &&
         memberCount > 1 && (
           <button
             onClick={onStartChallenge}

@@ -29,17 +29,19 @@ Each member proposes exactly **one** anime for the season.
 - **Read** — `getUserProposal` (own) and `getSeasonProposals` (all, with
   usernames) support the UI.
 
-The owner can start the challenge only once **every** member has proposed and
-the club has at least 2 members.
+The owner can start the challenge only once **every participant** (members
+not skipped in `PROPOSAL`) has proposed and the club has at least 2 members.
 
 ## Challenge — `CHALLENGE` phase
 
 The mechanism that picks the season's anime from the pool of proposals.
 
-- `season-transition.ts::setChallengeWinner` (and `challenge-winner.ts`) records
-  the outcome in `season_challenges` and sets `seasons.selected_anime_id` to the
-  winning proposal's anime. It captures a `method` (how the winner was chosen)
-  and optional `notes`.
+- `season-transition.ts::setChallengeWinner` calls the RPC
+  `set_season_challenge_winner`, which records the outcome in
+  `season_challenges` and sets `seasons.selected_anime_id` to the winning
+  proposal's anime in one transaction. It captures a `method` (how the winner
+  was chosen) and optional `notes`. Until the season is configured the owner
+  can change the winner ("Change Winner").
 - `configureSeason` then sets the season goal (`minimum_episodes`, capped at the
   anime's episode count) and `deadline`, and advances to `INTEREST_VOTING`.
 
@@ -54,7 +56,7 @@ Before committing, members rate how interested they are in the selected anime.
 - `interest-vote.ts::submitInterestVote` — score `0–10` (0 = skip / not
   interested), one vote per member per season, upserted.
 - The season starts (`→ ACTIVE`) either when the owner calls
-  `finishInterestVoting` or automatically once every member has voted (DB
+  `finishInterestVoting` or automatically once every participant has voted (DB
   trigger `start_season_after_interest_votes`).
 
 ## Watching — `ACTIVE` phase

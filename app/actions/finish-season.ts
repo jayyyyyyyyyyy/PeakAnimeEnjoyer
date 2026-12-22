@@ -2,6 +2,8 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { canFinishSeason } from "@/lib/season/can-finish-season"
+import { getPhaseParticipants } from "@/lib/season/participation.mjs"
+import { getSeasonSkips } from "@/lib/data/participation"
 
 export async function finishSeason(
   seasonId: string
@@ -54,12 +56,26 @@ export async function finishSeason(
     )
   }
 
-      const { data: members } =
-  await supabase
+  const { data: members, error: membersError } = await supabase
     .from("club_members")
     .select("user_id")
     .eq("club_id", season.club_id)
-    
+
+  if (membersError) {
+    throw new Error("Failed to load club members")
+  }
+
+  // Members skipped in ACTIVE do not have to reach the episode goal.
+  const participants = getPhaseParticipants(
+    members ?? [],
+    await getSeasonSkips(supabase, season.id),
+    "ACTIVE"
+  )
+
+  if (participants.length === 0) {
+    throw new Error("At least one member must take part in the season")
+  }
+
   // 5. Load progress
 
 // Load episode progress
@@ -83,7 +99,7 @@ if (progressError) {
   // 6. Business rule
 if (
   !canFinishSeason(
-    members ?? [],
+    participants,
     progress ?? [],
     season.minimum_episodes
   )

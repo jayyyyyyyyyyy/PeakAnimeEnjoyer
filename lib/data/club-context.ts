@@ -2,6 +2,8 @@ import { buildHallOfFameRankings } from "@/lib/hall-of-fame/build-rankings"
 import { buildProfileStats } from "@/lib/profile/build-profile-stats"
 import { buildNotifications } from "@/lib/notifications/build-notifications"
 import { createClient } from "@/lib/supabase/server"
+import { getPhaseProgress, getSeasonSkips } from "@/lib/data/participation"
+import { getSkipInPhase } from "@/lib/season/participation.mjs"
 import type {
   AnimeProposal,
   AppNotification,
@@ -15,12 +17,15 @@ import type {
   InterestVote,
   SeasonAnime,
   Membership,
+  PhaseProgress,
   ProfileStats,
   ProfileSummary,
   ReviewAverages,
   ReviewSummary,
   Season,
   SeasonChallenge,
+  SeasonMemberSkip,
+  SeasonParticipant,
 } from "@/lib/types/club"
 
 interface RawHallOfFameSeason {
@@ -45,6 +50,9 @@ interface ClubContext {
   challengeWinner: ProfileSummary | null
   progress: EpisodeProgress | null
   clubProgress: ClubProgressMember[]
+  participants: SeasonParticipant[]
+  phaseProgress: PhaseProgress
+  currentUserSkipped: boolean
   reviewSummary: ReviewSummary
   hallOfFameRankings: HallOfFameRankings
   profileStats: ProfileStats
@@ -334,6 +342,9 @@ export async function getClubContext(
       challengeWinner: null,
       progress: null,
       clubProgress: [],
+      participants: [],
+      phaseProgress: { participantCount: 0, completedCount: 0 },
+      currentUserSkipped: false,
       reviewSummary: emptyReviewSummary(memberCount),
       hallOfFameRankings,
       profileStats,
@@ -354,17 +365,41 @@ export async function getClubContext(
   const typedProgressList =
     (progressList ?? []) as EpisodeProgress[]
 
-  const clubProgress = memberList.map((member) => {
+  // Skips only matter while the season is open; a finished season keeps its
+  // rows for history but nobody is "skipped" any more.
+  const skips: SeasonMemberSkip[] =
+    season.status === "FINISHED"
+      ? []
+      : await getSeasonSkips(supabase, season.id)
+
+  const participants: SeasonParticipant[] = memberList.map((member) => ({
+    user_id: member.user_id,
+    username: member.profiles?.username ?? "Unknown",
+    role: member.role,
+    skip: getSkipInPhase(skips, member.user_id, season.status),
+  }))
+
+  const currentUserSkipped = participants.some(
+    (participant) =>
+      participant.user_id === user.id && participant.skip !== null
+  )
+
+  const phaseProgress: PhaseProgress =
+    season.status === "FINISHED"
+      ? { participantCount: memberCount, completedCount: 0 }
+      : await getPhaseProgress(supabase, season.id)
+
+  const clubProgress = participants.map((participant) => {
     const progressItem = typedProgressList.find(
-      (item) => item.user_id === member.user_id
+      (item) => item.user_id === participant.user_id
     )
 
     return {
-      user_id: member.user_id,
-      username:
-        member.profiles?.username ?? "Unknown",
+      user_id: participant.user_id,
+      username: participant.username,
       episodes_watched:
         progressItem?.episodes_watched ?? 0,
+      skipped: participant.skip !== null,
     }
   })
 
@@ -381,11 +416,6 @@ export async function getClubContext(
     .eq("season_id", season.id)
     .eq("user_id", user.id)
     .maybeSingle()
-
-  const { data: proposalCount } = await supabase.rpc(
-    "get_season_proposal_count",
-    { p_season_id: season.id }
-  )
 
   const { data: challenge } = await supabase
     .from("season_challenges")
@@ -456,16 +486,23 @@ const { data: submissionCountData } = await supabase.rpc(
   { p_season_id: season.id }
 )
 
-const submittedCount = submissionCountData ?? reviews.length
+// During REVIEW only participants (members not skipped) have to submit.
+const inReview = season.status === "REVIEW"
+const submittedCount = inReview
+  ? phaseProgress.completedCount
+  : submissionCountData ?? reviews.length
+const expectedReviewCount = inReview
+  ? phaseProgress.participantCount
+  : memberCount
 
 const reviewSummary: ReviewSummary = {
   currentUserReview,
   reviews: visibleReviews,
   submittedCount,
-  memberCount,
+  memberCount: expectedReviewCount,
   allSubmitted:
-    memberCount > 0 &&
-    submittedCount >= memberCount,
+    expectedReviewCount > 0 &&
+    submittedCount >= expectedReviewCount,
   revealed: revealedReviews.length > 0,
   averages: calculateReviewAverages(
     revealedReviews.length > 0
@@ -477,6 +514,7 @@ const reviewSummary: ReviewSummary = {
     season,
     membership: membership as Membership,
     reviewSummary,
+    isSkipped: currentUserSkipped,
   })
 
   return {
@@ -492,8 +530,13 @@ const reviewSummary: ReviewSummary = {
       (interestVote as InterestVote | null) ?? null,
     progress,
     clubProgress,
+    participants,
+    phaseProgress,
+    currentUserSkipped,
     memberCount,
-    proposalCount: proposalCount ?? 0,
+    // Meaningful during PROPOSAL: proposals from participating members.
+    proposalCount:
+      season.status === "PROPOSAL" ? phaseProgress.completedCount : 0,
     reviewSummary,
     hallOfFameRankings,
     profileStats,

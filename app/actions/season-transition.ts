@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { getPhaseProgress } from "@/lib/data/participation"
+import { isPhaseComplete } from "@/lib/season/participation.mjs"
 
 export async function startChallenge(
   seasonId: string
@@ -51,18 +53,16 @@ export async function startChallenge(
     throw new Error("At least two members are required")
   }
 
-  const { data: proposalCount, error: proposalsError } =
-    await supabase.rpc("get_season_proposal_count", {
-      p_season_id: seasonId,
-    })
+  // Only members not skipped in PROPOSAL must have proposed.
+  const proposalProgress = await getPhaseProgress(supabase, seasonId)
 
-  if (proposalsError || proposalCount === null) {
-    throw new Error("Failed to load proposals")
+  if (proposalProgress.completedCount === 0) {
+    throw new Error("At least one proposal is required")
   }
 
-  if (proposalCount !== memberCount) {
+  if (!isPhaseComplete(proposalProgress)) {
     throw new Error(
-      "All members must submit a proposal first"
+      "All participating members must submit a proposal first"
     )
   }
 
@@ -82,6 +82,8 @@ export async function startChallenge(
   return data
 }
 
+// Imposta o cambia il vincitore durante CHALLENGE. La RPC aggiorna in modo
+// atomico season_challenges e seasons.selected_anime_id.
 export async function setChallengeWinner(
   seasonId: string,
   winnerUserId: string,
@@ -98,11 +100,23 @@ export async function setChallengeWinner(
     throw new Error("Unauthorized")
   }
 
+  const trimmedMethod = method.trim()
+
+  if (trimmedMethod.length === 0 || trimmedMethod.length > 200) {
+    throw new Error("Challenge method must be between 1 and 200 characters")
+  }
+
+  const trimmedNotes = notes?.trim() ?? ""
+
+  if (trimmedNotes.length > 1000) {
+    throw new Error("Challenge notes cannot exceed 1000 characters")
+  }
+
   const { data: season } = await supabase
     .from("seasons")
-    .select("*")
+    .select("id, club_id, status")
     .eq("id", seasonId)
-    .single()
+    .maybeSingle()
 
   if (!season) {
     throw new Error("Season not found")
@@ -117,50 +131,28 @@ export async function setChallengeWinner(
     .select("role")
     .eq("club_id", season.club_id)
     .eq("user_id", user.id)
-    .single()
+    .maybeSingle()
 
   if (membership?.role !== "OWNER") {
     throw new Error("Only the owner can select a winner")
   }
 
-  const { data: proposal } = await supabase
-    .from("anime_proposals")
-    .select("anime_id")
-    .eq("season_id", seasonId)
-    .eq("user_id", winnerUserId)
-    .single()
-
-  if (!proposal) {
-    throw new Error("Winner proposal not found")
-  }
-
-  const { error: challengeError } = await supabase
-    .from("season_challenges")
-    .insert({
-      season_id: seasonId,
-      winner_user_id: winnerUserId,
-      method,
-      notes: notes ?? null,
-    })
-
-  if (challengeError) {
-    throw new Error("Failed to save challenge result")
-  }
-
-  const { data, error } = await supabase
-    .from("seasons")
-    .update({
-      selected_anime_id: proposal.anime_id,
-    })
-    .eq("id", seasonId)
-    .select("id,status,selected_anime_id")
-    .single()
+  const { data, error } = await supabase.rpc("set_season_challenge_winner", {
+    p_season_id: seasonId,
+    p_winner_user_id: winnerUserId,
+    p_method: trimmedMethod,
+    p_notes: trimmedNotes || null,
+  })
 
   if (error || !data) {
-    throw new Error("Failed to save the winning anime")
+    throw new Error(
+      error?.message === "Winner proposal not found"
+        ? "Winner proposal not found"
+        : "Failed to save the challenge winner"
+    )
   }
 
-  return data
+  return { success: true }
 }
 
 export async function finishInterestVoting(

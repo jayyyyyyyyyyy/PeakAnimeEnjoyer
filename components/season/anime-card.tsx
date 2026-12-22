@@ -1,10 +1,11 @@
 "use client"
 
-import type { InterestVote, Season } from "@/lib/types/club"
+import type { Season } from "@/lib/types/club"
 
 interface AnimeCardProps {
   season: Season
-  interestVote: InterestVote | null
+  // ACTIVE, interest vote cast and not skipped: decided by the caller.
+  canTrackProgress: boolean
   episodesWatched: number
   setEpisodesWatched: (value: number) => void
   handleSaveProgress: () => void
@@ -12,7 +13,7 @@ interface AnimeCardProps {
 
 export function AnimeCard({
   season,
-  interestVote,
+  canTrackProgress,
   episodesWatched,
   setEpisodesWatched,
   handleSaveProgress,
@@ -20,10 +21,6 @@ export function AnimeCard({
   if (!season?.anime) return null
 
   const totalEpisodes = season.anime.episodes
-
-  const canTrackProgress =
-    season.status === "ACTIVE" ||
-    (season.status === "INTEREST_VOTING" && !!interestVote)
 
   function clamp(value: number) {
     const lower = Math.max(0, value)

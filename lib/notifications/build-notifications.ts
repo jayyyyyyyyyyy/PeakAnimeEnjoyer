@@ -9,12 +9,14 @@ interface BuildNotificationsInput {
   season: Season | null
   membership: Membership
   reviewSummary: ReviewSummary
+  isSkipped?: boolean
 }
 
 export function buildNotifications({
   season,
   membership,
   reviewSummary,
+  isSkipped = false,
 }: BuildNotificationsInput): AppNotification[] {
   if (!season) return []
 
@@ -22,7 +24,7 @@ export function buildNotifications({
   const animeTitle =
     season.anime?.title ?? season.title
 
-  if (season.status === "ACTIVE") {
+  if (season.status === "ACTIVE" && !isSkipped) {
     notifications.push({
       id: `season-started-${season.id}`,
       type: "SEASON_STARTED",
@@ -35,7 +37,8 @@ export function buildNotifications({
 
   if (
     season.status === "REVIEW" &&
-    !reviewSummary.currentUserReview
+    !reviewSummary.currentUserReview &&
+    !isSkipped
   ) {
     notifications.push({
       id: `review-available-${season.id}`,
@@ -56,7 +59,7 @@ export function buildNotifications({
       id: `reveal-ready-${season.id}`,
       type: "REVEAL_READY",
       title: "Reveal Ready",
-      body: "Every member submitted a review. You can reveal the final results.",
+      body: "Every participating member submitted a review. You can reveal the final results.",
       actionLabel: "Reveal Reviews",
       priority: "success",
     })

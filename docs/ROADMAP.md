@@ -52,6 +52,8 @@ season-history detail, and browser-level coverage of signup and club screens.
 - ✅ Local Auth and season integration tests run from synthetic seed data and
   are required in GitHub Actions.
 - ⏳ Add browser-level tests for the rendered signup and club screens.
+- ✅ Shared `anime` cache written only server-side (AniList lookup +
+  service role); users have read-only access.
 
 ## Future ideas
 
