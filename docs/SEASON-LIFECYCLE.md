@@ -101,6 +101,25 @@ they vote. Joining during `REVIEW` is rejected by `join_club_by_invite_code`
 (error `JOIN_CLOSED_DURING_REVIEW`); existing members re-joining stay
 idempotent.
 
+## Leaving or removing members mid-season
+
+The owner can remove a member (`remove_club_member`) and a member can leave
+(`leave_club`) in every phase. The owner can neither leave nor be removed.
+
+- The member stops counting as a participant at once, because phase counts
+  join `club_members`.
+- During `PROPOSAL` and `CHALLENGE` their proposal in the open season is
+  withdrawn, so it cannot be picked. The current challenge winner cannot
+  leave or be removed (`MEMBER_IS_CHALLENGE_WINNER`) until the owner picks a
+  different winner.
+- Interest votes, progress and reviews stay, so history and revealed results
+  remain intact. Their skips in the open season are deleted.
+- If the departure leaves every remaining participant with a vote during
+  `INTEREST_VOTING`, the season starts (`ACTIVE`) exactly as after the last
+  vote.
+- Whoever left can rejoin with a valid invite code, under the joining rules
+  above.
+
 ## About the `REVEALED` status (legacy)
 
 The `SeasonStatus` enum still includes `REVEALED`, but it is no longer part of

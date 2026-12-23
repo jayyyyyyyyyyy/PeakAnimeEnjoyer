@@ -136,5 +136,5 @@ Do not mix refactoring and features in the same PR.
   later migrations to the hosted project. See [DATABASE.md](./DATABASE.md).
 - **Package manager.** Use npm 10.9.9 and `package-lock.json` for installs and
   scripts. Do not add a second package-manager lockfile.
-- **Debug logging.** `app/page.tsx` contains `console.log` calls left in during
-  development — remove when touching that file.
+- **Debug logging.** Keep `console.log` calls with user data out of pages;
+  `app/page.tsx` was cleaned up and is covered by a test.

@@ -23,6 +23,9 @@ profiles (1) ──< club_members >── (1) clubs
 
 ### `profiles`
 One row per user. `id` = Supabase auth user id. Holds `username` and `role`.
+Created by the Auth trigger `handle_new_user`: the username is the email
+prefix, or the prefix plus `-xxxx` when that name is already taken
+(`username` is unique).
 
 ### `clubs`
 A watching group. Key columns: `name`, `slug` (used in the `/club/[slug]`
@@ -135,6 +138,20 @@ Validates the invite code and inserts the caller as `MEMBER`; clients cannot
 choose a role when joining. New members are rejected with
 `JOIN_CLOSED_DURING_REVIEW` while the club's season is in `REVIEW`.
 
+### `remove_club_member(p_club_id, p_user_id)` / `leave_club(p_club_id)` (RPC)
+Owner-only removal and self-service leave, sharing
+`private.remove_member_from_club`. The owner cannot leave or be removed
+(`OWNER_CANNOT_LEAVE`); the current challenge winner is protected
+(`MEMBER_IS_CHALLENGE_WINNER`). During `PROPOSAL`/`CHALLENGE` the member's
+proposal is withdrawn; their skips in the open season are deleted; votes,
+progress and reviews stay. A departure that completes `INTEREST_VOTING`
+starts the season (`private.start_season_if_votes_complete`).
+
+### `regenerate_club_invite_code(p_club_id)` (RPC)
+Owner-only. Sets a new random 8-character code (retrying on collision) and
+returns it; the old code stops working. Users no longer have column `UPDATE`
+on `clubs.invite_code`.
+
 ### `get_season_phase_progress(p_season_id)` (RPC)
 Returns `participant_count` (members not skipped in the current phase) and
 `completed_count` (proposals, votes, members at the episode goal or locked
@@ -168,6 +185,8 @@ Tracked migrations, in timestamp order:
 | `20261221120000_one_open_season_per_club.sql` | Partial unique index: at most one non-`FINISHED` season per club |
 | `20261221130000_season_participation_rules.sql` | Member skips, participant-based counts, no joining during `REVIEW`, interest vote before progress, atomic challenge winner |
 | `20261221140000_restrict_anime_writes.sql` | Removes user insert/update/delete on the shared `anime` cache |
+| `20261223100000_club_member_management.sql` | Invite code rotation, owner removing members, members leaving |
+| `20261224090000_unique_signup_username.sql` | Signup no longer fails when the email prefix is taken: the username gets a short suffix |
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through
@@ -181,6 +200,9 @@ Migrations through `20261221140000` are applied to the hosted project. Since
 `20261221140000_restrict_anime_writes.sql`, only the service role can write
 `anime`: any deployment of the app needs `SUPABASE_SERVICE_ROLE_KEY` in its
 environment, otherwise proposing an uncached anime fails.
+`20261223100000_club_member_management.sql` and
+`20261224090000_unique_signup_username.sql` are applied to the hosted project
+as well.
 
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on

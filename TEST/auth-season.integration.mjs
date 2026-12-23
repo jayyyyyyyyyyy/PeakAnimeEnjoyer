@@ -79,6 +79,35 @@ describe("local Supabase account and season flow", () => {
     assert.ok(invalidLogin.error, "Incorrect password must be rejected")
   })
 
+  it("signs up two emails with the same local part (regression: duplicate username)", async () => {
+    const localPart = `peak-twin-${randomUUID().slice(0, 8)}`
+    const accounts = []
+
+    for (const domain of ["example.test", "example.invalid"]) {
+      const supabase = client()
+      const email = `${localPart}@${domain}`
+      const password = `Local-Test-${randomUUID()}!`
+      const { data, error } = await supabase.auth.signUp({ email, password })
+      assertNoError(error)
+      assert.ok(data.user, `Signup should succeed for ${email}`)
+      if (!data.session) {
+        assertNoError((await supabase.auth.signInWithPassword({ email, password })).error)
+      }
+      accounts.push({ supabase, user: data.user })
+    }
+
+    const usernames = []
+    for (const account of accounts) {
+      const profile = await account.supabase
+        .from("profiles").select("username").eq("id", account.user.id).single()
+      assertNoError(profile.error)
+      usernames.push(profile.data.username)
+    }
+
+    assert.equal(usernames[0], localPart, "The first account keeps the email prefix")
+    assert.match(usernames[1], new RegExp(`^${localPart}-[0-9a-f]{4}$`))
+  })
+
   it("runs a club from invite through season reveal with member-scoped data", async () => {
     const suffix = randomUUID().replaceAll("-", "").slice(0, 10)
     const clubResult = await owner.supabase
@@ -597,5 +626,161 @@ describe("local Supabase account and season flow", () => {
       p_invite_code: club.invite_code,
     })).error)
     assert.deepEqual(await phaseProgress(owner, nextSeason.data.id), [5, 0])
+  })
+
+  it("rotates invite codes, removes members and lets members leave safely", async () => {
+    const third = await createTestAccount("removable")
+    const fourth = await createTestAccount("leaver")
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 10)
+
+    async function phaseProgress(seasonId) {
+      const result = await owner.supabase.rpc("get_season_phase_progress", {
+        p_season_id: seasonId,
+      })
+      assertNoError(result.error)
+      const row = Array.isArray(result.data) ? result.data[0] : result.data
+      return [row.participant_count, row.completed_count]
+    }
+
+    const clubResult = await owner.supabase
+      .from("clubs")
+      .insert({
+        name: `Members Club ${suffix}`,
+        slug: `members-${suffix}`,
+        invite_code: `m${suffix}`,
+        created_by: owner.user.id,
+      })
+      .select("id, invite_code")
+      .single()
+    assertNoError(clubResult.error)
+    const club = clubResult.data
+    assertNoError((await owner.supabase.from("club_members").insert({
+      club_id: club.id, user_id: owner.user.id, role: "OWNER",
+    })).error)
+
+    // Invite code: only the owner rotates it, and the old one stops working.
+    const memberRotate = await member.supabase.rpc("regenerate_club_invite_code", { p_club_id: club.id })
+    assert.ok(memberRotate.error, "Members cannot rotate the invite code")
+
+    const rotated = await owner.supabase.rpc("regenerate_club_invite_code", { p_club_id: club.id })
+    assertNoError(rotated.error)
+    assert.match(rotated.data, /^[0-9a-f]{8}$/)
+    assert.notEqual(rotated.data, club.invite_code)
+
+    const oldCode = await member.supabase.rpc("join_club_by_invite_code", { p_invite_code: club.invite_code })
+    assert.match(oldCode.error?.message ?? "", /Invalid invite code/)
+
+    await owner.supabase.from("clubs").update({ invite_code: "guessable" }).eq("id", club.id)
+    const stored = await owner.supabase.from("clubs").select("invite_code").eq("id", club.id).single()
+    assertNoError(stored.error)
+    assert.equal(stored.data.invite_code, rotated.data, "The code changes only through the RPC")
+
+    for (const account of [member, third, fourth]) {
+      assertNoError((await account.supabase.rpc("join_club_by_invite_code", {
+        p_invite_code: rotated.data,
+      })).error)
+    }
+
+    const animeRows = await owner.supabase
+      .from("anime").select("id, mal_id").in("mal_id", [9900001, 9900002, 9900003])
+    assertNoError(animeRows.error)
+    const animeByMal = new Map(animeRows.data.map((anime) => [anime.mal_id, anime.id]))
+
+    const seasonResult = await owner.supabase
+      .from("seasons")
+      .insert({
+        title: `Members Season ${suffix}`,
+        club_id: club.id,
+        created_by: owner.user.id,
+        status: "PROPOSAL",
+        minimum_episodes: 1,
+      })
+      .select("id")
+      .single()
+    assertNoError(seasonResult.error)
+    const seasonId = seasonResult.data.id
+
+    for (const [account, malId] of [[owner, 9900001], [member, 9900002], [third, 9900003]]) {
+      assertNoError((await account.supabase.from("anime_proposals").insert({
+        season_id: seasonId, user_id: account.user.id, anime_id: animeByMal.get(malId),
+      })).error)
+    }
+    assert.deepEqual(await phaseProgress(seasonId), [4, 3])
+
+    // Only the owner removes, and the owner can neither be removed nor leave.
+    const memberRemoves = await member.supabase.rpc("remove_club_member", {
+      p_club_id: club.id, p_user_id: third.user.id,
+    })
+    assert.ok(memberRemoves.error, "Members cannot remove others")
+    const ownerSelf = await owner.supabase.rpc("remove_club_member", {
+      p_club_id: club.id, p_user_id: owner.user.id,
+    })
+    assert.match(ownerSelf.error?.message ?? "", /OWNER_CANNOT_LEAVE/)
+    const ownerLeaves = await owner.supabase.rpc("leave_club", { p_club_id: club.id })
+    assert.match(ownerLeaves.error?.message ?? "", /OWNER_CANNOT_LEAVE/)
+
+    // Removing in PROPOSAL withdraws the proposal and the member's access.
+    assertNoError((await owner.supabase.rpc("remove_club_member", {
+      p_club_id: club.id, p_user_id: third.user.id,
+    })).error)
+    assert.deepEqual(await phaseProgress(seasonId), [3, 2])
+    const withdrawn = await owner.supabase
+      .from("anime_proposals").select("id").eq("season_id", seasonId).eq("user_id", third.user.id)
+    assertNoError(withdrawn.error)
+    assert.equal(withdrawn.data.length, 0)
+    const hiddenClub = await third.supabase.from("clubs").select("id").eq("id", club.id)
+    assertNoError(hiddenClub.error)
+    assert.equal(hiddenClub.data.length, 0, "A removed member no longer sees the club")
+
+    const removeAgain = await owner.supabase.rpc("remove_club_member", {
+      p_club_id: club.id, p_user_id: third.user.id,
+    })
+    assert.match(removeAgain.error?.message ?? "", /MEMBER_NOT_FOUND/)
+
+    // The removed member can come back with the current code.
+    assertNoError((await third.supabase.rpc("join_club_by_invite_code", {
+      p_invite_code: rotated.data,
+    })).error)
+    assert.deepEqual(await phaseProgress(seasonId), [4, 2])
+
+    // CHALLENGE: the winner cannot leave until the owner picks someone else.
+    assertNoError((await owner.supabase.from("seasons").update({ status: "CHALLENGE" }).eq("id", seasonId)).error)
+    assertNoError((await owner.supabase.rpc("set_season_challenge_winner", {
+      p_season_id: seasonId, p_winner_user_id: member.user.id, p_method: "Draw",
+    })).error)
+    const winnerLeaves = await member.supabase.rpc("leave_club", { p_club_id: club.id })
+    assert.match(winnerLeaves.error?.message ?? "", /MEMBER_IS_CHALLENGE_WINNER/)
+
+    // INTEREST_VOTING: departures that complete the votes start the season.
+    assertNoError((await owner.supabase.from("seasons").update({
+      status: "INTEREST_VOTING",
+      deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
+    }).eq("id", seasonId)).error)
+
+    for (const account of [owner, member]) {
+      assertNoError((await account.supabase.from("interest_votes").insert({
+        season_id: seasonId, user_id: account.user.id, anime_id: animeByMal.get(9900002), score: 8,
+      })).error)
+    }
+    assert.deepEqual(await phaseProgress(seasonId), [4, 2])
+
+    assertNoError((await fourth.supabase.rpc("leave_club", { p_club_id: club.id })).error)
+    const afterLeave = await owner.supabase.from("seasons").select("status").eq("id", seasonId).single()
+    assertNoError(afterLeave.error)
+    assert.equal(afterLeave.data.status, "INTEREST_VOTING")
+
+    assertNoError((await owner.supabase.rpc("remove_club_member", {
+      p_club_id: club.id, p_user_id: third.user.id,
+    })).error)
+    const started = await owner.supabase.from("seasons").select("status").eq("id", seasonId).single()
+    assertNoError(started.error)
+    assert.equal(started.data.status, "ACTIVE")
+
+    const remaining = await owner.supabase.from("club_members").select("user_id").eq("club_id", club.id)
+    assertNoError(remaining.error)
+    assert.deepEqual(
+      remaining.data.map((row) => row.user_id).sort(),
+      [owner.user.id, member.user.id].sort()
+    )
   })
 })

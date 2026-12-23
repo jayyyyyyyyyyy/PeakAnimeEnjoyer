@@ -31,4 +31,23 @@ describe("repository hygiene", () => {
     )
     assert.match(transitions, /export async function setChallengeWinner/)
   })
+
+  it("links the landing page only to routes that exist (regression: /register 404)", async () => {
+    const landing = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8")
+    const targets = Array.from(landing.matchAll(/href="(\/[^"]*)"/g), (match) => match[1])
+    assert.ok(targets.length > 0)
+
+    for (const target of targets) {
+      assert.equal(
+        await exists(`../app${target}/page.tsx`),
+        true,
+        `Missing route for ${target}`
+      )
+    }
+  })
+
+  it("does not log the signed-in user on the landing page", async () => {
+    const landing = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8")
+    assert.doesNotMatch(landing, /console\.log/)
+  })
 })

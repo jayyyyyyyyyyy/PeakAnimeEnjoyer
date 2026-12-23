@@ -1,5 +1,6 @@
 "use client"
 
+import { ClubMembersCard } from "@/components/clubs/club-members-card"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getDaysRemaining } from "@/lib/season/get-days-remaining.mjs"
@@ -62,6 +63,7 @@ export function HomeScreen({
   club,
   membership,
   season,
+  members,
   proposal,
   challenge,
   interestVote,
@@ -420,7 +422,14 @@ const canTrackProgress =
         </div>
       )}
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start">
+      <div
+        className={
+          // Without a season the empty state uses the whole width.
+          season
+            ? "lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start"
+            : undefined
+        }
+      >
 
         <div className="space-y-6">
 
@@ -468,6 +477,14 @@ const canTrackProgress =
               participants={participants}
             />
           )}
+
+          <ClubMembersCard
+            clubId={club.id}
+            inviteCode={club.invite_code ?? null}
+            isOwner={isOwner}
+            currentUserId={membership.user_id}
+            members={members}
+          />
 
         </div>
 
