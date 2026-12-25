@@ -3,8 +3,9 @@
 import { useState } from "react"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/layout/sidebar"
+import { ClubMobileMenu } from "@/components/layout/club-mobile-menu"
 import { HomeScreen } from "@/components/screens/home-screen"
-import { SeasonScreen } from "@/components/screens/season-screen"
+import { MembersScreen } from "@/components/screens/members-screen"
 import { HallOfFameScreen } from "@/components/screens/hall-of-fame-screen"
 import { ProfileScreen } from "@/components/screens/profile-screen"
 import { ActionModal } from "@/components/action-modal"
@@ -79,6 +80,9 @@ export default function AnimeClubApp({
   const [activeTab, setActiveTab] = useState("home")
   const [showActionModal, setShowActionModal] = useState(false)
 
+  const currentUsername =
+    members.find((member) => member.user_id === membership.user_id)?.profiles?.username ?? "Me"
+
   const handleTabChange = (tab: string) => {
     if (tab === "action") {
       setShowActionModal(true)
@@ -89,7 +93,9 @@ export default function AnimeClubApp({
   }
 
   return (
-    <main className="relative min-h-screen overflow-x-hidden bg-[#090B14] lg:flex">
+    <main className="relative min-h-screen overflow-x-clip bg-[#090B14] lg:flex">
+      {/* overflow-x-clip, not hidden: hidden makes <main> a scroll container
+          and the sticky sidebar would scroll away with the page. */}
 
       <Sidebar
         className="hidden lg:flex"
@@ -101,6 +107,14 @@ export default function AnimeClubApp({
 
       <div className="min-h-screen flex-1">
         <div className="mx-auto max-w-lg lg:max-w-7xl lg:px-10">
+
+          {/* Phones have no sidebar: account menu, with Profile, top right. */}
+          <div className="flex justify-end px-4 pt-3 lg:hidden">
+            <ClubMobileMenu
+              username={currentUsername}
+              onOpenProfile={() => setActiveTab("profile")}
+            />
+          </div>
 
           {activeTab === "home" && (
             <HomeScreen
@@ -120,11 +134,12 @@ export default function AnimeClubApp({
               currentUserSkipped={currentUserSkipped}
               reviewSummary={reviewSummary}
               appNotifications={appNotifications}
+              onOpenMembers={() => setActiveTab("members")}
             />
           )}
 
-          {activeTab === "season" && (
-            <SeasonScreen season={season} clubProgress={clubProgress} />
+          {activeTab === "members" && (
+            <MembersScreen club={club} membership={membership} members={members} />
           )}
 
           {activeTab === "hall" && (

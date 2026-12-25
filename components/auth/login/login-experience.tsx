@@ -14,9 +14,11 @@ import { useRouter } from "next/navigation"
 
 interface LoginExperienceProps {
   posters: string[]
+  /** Same-site path to open after login, already checked by the page. */
+  redirectTo?: string
 }
 
-export function LoginExperience({ posters }: LoginExperienceProps) {
+export function LoginExperience({ posters, redirectTo = "/my-clubs" }: LoginExperienceProps) {
   const supabase = createClient()
 
   const router = useRouter()
@@ -41,7 +43,7 @@ async function handleLogin() {
       return
     }
 
-    router.push("/my-clubs")
+    router.push(redirectTo)
     router.refresh()
   } finally {
     setLoginLoading(false)

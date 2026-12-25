@@ -60,6 +60,14 @@ season-history detail, and browser-level coverage of signup and club screens.
 These are candidate directions, not commitments — grouped by theme. Pick the
 ones that most reinforce the "watch together" philosophy.
 
+### Home & settings
+- **Club placeholder covers:** generate our own illustrated placeholder images
+  for club cards on `/my-clubs`, shown when the club has no current anime
+  cover (today a plain gradient with a sparkle icon in
+  `components/clubs/club-card.tsx`).
+- **Settings page content:** `/settings` exists (account username and email,
+  reachable from the account menu); decide which settings it should offer.
+
 ### Achievements & recognition (planned 0.8)
 - Club-level badges: Best Reviewer, Most Generous / Most Critical Reviewer,
   Best Scout (most winning proposals).

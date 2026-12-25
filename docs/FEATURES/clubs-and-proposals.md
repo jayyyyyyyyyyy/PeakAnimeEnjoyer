@@ -9,9 +9,32 @@ proposing anime, choosing the season's anime, and gauging interest.
   `slug` and `invite_code` are generated. The slug is the URL:
   `/club/[slug]`.
 - **Join a club** (`join-club.ts::joinClub`) — a user joins with an
-  `invite_code` and becomes a `MEMBER`. Joining twice is rejected.
-- **My clubs** (`clubs.ts::getUserClubs`) — powers `/my-clubs` and the sidebar
-  club switcher.
+  `invite_code` and becomes a `MEMBER`; joining again is a no-op. The page
+  `/join-club?code=…` fills in the code from an invite link; signed-out users
+  go to `/login?next=…` and come back after login (only same-site paths, see
+  `lib/clubs/membership.mjs::getSafeRedirectPath`). Errors (invalid code,
+  club in `REVIEW`) are shown on the page.
+- **Members tab** (replaces the old Season tab, which repeated the Home; the Home keeps a small preview, `members-preview-card.tsx`). **Members card** (`components/clubs/club-members-card.tsx`) —
+  everyone sees the member list. The owner sees the invite code with
+  **Copy invite link**, **Copy code** and **New code**, and can remove members;
+  members can **Leave club**. Actions live in `app/actions/club-members.ts`
+  and return their error instead of throwing it. Rules for mid-season
+  departures: [SEASON-LIFECYCLE.md](../SEASON-LIFECYCLE.md#leaving-or-removing-members-mid-season).
+- **My clubs home** (`/my-clubs`, the page after sign-in) — loaded by
+  `lib/data/my-clubs.ts::getMyClubsOverview` in one server read, running as
+  the user so RLS limits it to their clubs. It shows:
+  - a header with the account menu (username/email, My Clubs, Create Club,
+    Join Club, Settings, Log out). `/settings` shows the account username and
+    email for now;
+  - a **To do** list across every club, built by the pure
+    `lib/home/club-overview.mjs`: personal actions (propose, interest vote,
+    progress up to the season goal, review) first, then owner actions (start
+    season/challenge, pick winner, set the goal, open/reveal reviews), sorted
+    by closest deadline. Skipped members get no personal action;
+  - one card per club with the current anime cover (https only), phase,
+    members, days left, phase progress and a "Your turn" badge.
+  `/dashboard` (old debug page) now redirects here.
+- **Club switcher** (`clubs.ts::getUserClubs`) — the sidebar inside a club.
 
 Roles: `OWNER` drives every season transition; `MEMBER` participates
 (proposes, votes, watches, reviews).

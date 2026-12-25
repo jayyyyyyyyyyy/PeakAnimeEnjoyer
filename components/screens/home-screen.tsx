@@ -1,5 +1,6 @@
 "use client"
 
+import { MembersPreviewCard } from "@/components/clubs/members-preview-card"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getDaysRemaining } from "@/lib/season/get-days-remaining.mjs"
@@ -29,6 +30,7 @@ import { SKIPPABLE_PHASES } from "@/lib/season/participation.mjs"
 import { ParticipantSkipCard } from "@/components/season/participant-skip-card"
 import { updateEpisodeProgress } from "@/app/actions/progress"
 import { AnimeCard } from "@/components/season/anime-card"
+import { NextSeasonCard } from "@/components/season/next-season-card"
 import { finishSeason } from "@/app/actions/finish-season"
 import { ClubCompletionCard } from "@/components/season/club-completion-card"
 import { ClubProgressCard } from "@/components/season/club-progress-card"
@@ -56,12 +58,14 @@ interface HomeScreenProps {
   currentUserSkipped: boolean
   reviewSummary: ReviewSummary
   appNotifications: AppNotification[]
+  onOpenMembers: () => void
 }
 
 export function HomeScreen({
   club,
   membership,
   season,
+  members,
   proposal,
   challenge,
   interestVote,
@@ -74,6 +78,7 @@ export function HomeScreen({
   currentUserSkipped,
   reviewSummary,
   appNotifications,
+  onOpenMembers,
 }: HomeScreenProps) {
   const router = useRouter()
   const [startError, setStartError] = useState<string | null>(null)
@@ -420,9 +425,20 @@ const canTrackProgress =
         </div>
       )}
 
-      <div className="lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start">
+      {/* Two columns in every phase: the season on the left, people and
+          club status on the right, so the page uses the whole width. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
 
         <div className="space-y-6">
+
+          {/* After a finished season the next step comes first. */}
+          {season?.status === "FINISHED" && (
+            <NextSeasonCard
+              clubId={club.id}
+              isOwner={isOwner}
+              seasonTitle={season.title}
+            />
+          )}
 
           {season?.anime && (
             <AnimeCard
@@ -461,18 +477,11 @@ const canTrackProgress =
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 
-          {canManageSkips && season && (
-            <ParticipantSkipCard
-              seasonId={season.id}
-              status={season.status}
-              participants={participants}
-            />
-          )}
-
         </div>
 
+        <div className="mt-6 space-y-6 lg:mt-0">
         {season?.status === "ACTIVE" && (
-          <div className="mt-6 space-y-6 lg:mt-0">
+          <>
             <ClubCompletionCard
               totalWatched={totalWatched}
               totalGoal={totalGoal}
@@ -492,10 +501,24 @@ const canTrackProgress =
             <SeasonDeadlineCard
               daysRemaining={daysRemaining}
             />
-          </div>
+          </>
         )}
 
- </div>
+          {canManageSkips && season && (
+            <ParticipantSkipCard
+              seasonId={season.id}
+              status={season.status}
+              participants={participants}
+            />
+          )}
+
+          <MembersPreviewCard
+            members={members}
+            isOwner={isOwner}
+            onOpenMembers={onOpenMembers}
+          />
+        </div>
+      </div>
 
     </div>
   )

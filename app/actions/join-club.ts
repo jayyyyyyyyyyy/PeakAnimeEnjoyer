@@ -1,11 +1,24 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
-import { isJoinClosedDuringReview } from "@/lib/season/participation.mjs"
+import {
+  getMembershipErrorMessage,
+  normalizeInviteCode,
+} from "@/lib/clubs/membership.mjs"
 
-export async function joinClub(
-  inviteCode: string
-) {
+export type JoinClubResult =
+  | { ok: true; club: { id: string; slug: string; name: string } }
+  | { ok: false; error: string }
+
+// Returns the error instead of throwing: Next.js hides thrown server-action
+// messages in production, and the join page must say what went wrong.
+export async function joinClub(inviteCodeInput: string): Promise<JoinClubResult> {
+  const inviteCode = normalizeInviteCode(inviteCodeInput)
+
+  if (!inviteCode) {
+    return { ok: false, error: "Enter the invite code you received." }
+  }
+
   const supabase = await createClient()
 
   const {
@@ -13,7 +26,7 @@ export async function joinClub(
   } = await supabase.auth.getUser()
 
   if (!user) {
-    throw new Error("Unauthorized")
+    return { ok: false, error: "Please sign in to join a club." }
   }
 
   const { data, error } = await supabase.rpc(
@@ -23,15 +36,12 @@ export async function joinClub(
 
   const club = Array.isArray(data) ? data[0] : data
 
-  if (isJoinClosedDuringReview(error)) {
-    throw new Error(
-      "This club is reviewing its season. You can join after the reveal."
-    )
-  }
-
   if (error || !club) {
-    throw new Error("Invalid invite code or unable to join club")
+    return {
+      ok: false,
+      error: getMembershipErrorMessage(error, "Unable to join this club. Please try again."),
+    }
   }
 
-  return club
+  return { ok: true, club: { id: club.id, slug: club.slug, name: club.name } }
 }

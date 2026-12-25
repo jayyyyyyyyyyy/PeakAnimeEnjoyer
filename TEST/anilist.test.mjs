@@ -46,11 +46,25 @@ describe("mapAniListMedia", () => {
       mal_id: 1234,
       title: "Fixture Show",
       image_url: "https://img.example.test/cover.jpg",
+      banner_url: null,
       synopsis: "A fake anime.",
       episodes: 12,
       genres: ["Action", "Drama"],
       aired_year: 2024,
     })
+  })
+
+  it("prefers the sharpest cover and keeps a valid https banner", () => {
+    const row = mapAniListMedia(
+      {
+        ...media,
+        coverImage: { extraLarge: "https://img.example.test/xl.jpg", large: "https://img.example.test/l.jpg" },
+        bannerImage: "https://img.example.test/banner.jpg",
+      },
+      1234
+    )
+    assert.equal(row.image_url, "https://img.example.test/xl.jpg")
+    assert.equal(row.banner_url, "https://img.example.test/banner.jpg")
   })
 
   it("falls back to the romaji title and unknown episodes", () => {
@@ -73,12 +87,14 @@ describe("mapAniListMedia", () => {
       {
         ...media,
         coverImage: { large: "javascript:alert(1)" },
+        bannerImage: "http://img.example.test/banner.jpg",
         episodes: -3,
         seasonYear: 1.5,
       },
       1234
     )
     assert.equal(row.image_url, null)
+    assert.equal(row.banner_url, null)
     assert.equal(row.episodes, null)
     assert.equal(row.aired_year, null)
   })

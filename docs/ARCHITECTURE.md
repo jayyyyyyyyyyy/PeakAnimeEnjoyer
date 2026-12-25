@@ -100,6 +100,10 @@ app/club/[slug]/page.tsx        Server Component
         ▼
 components/anime-club-app.tsx   Client Component ("use client")
   └─ tab switcher: home | season | hall | history | profile
+
+app/my-clubs/page.tsx           Server Component (home after sign-in)
+  └─ getMyClubsOverview()       Profile, clubs, open seasons, to-do list
+  └─ AppHeader → UserMenu       Client dropdown with log out
         │
         ▼
 components/screens/home-screen.tsx

@@ -90,6 +90,7 @@ export function buildHallOfFameRankings(
         seasonTitle: season.title,
         animeTitle:
           season.anime?.title ?? season.title,
+        proposerName: season.proposerName ?? null,
         imageUrl: season.anime?.image_url ?? null,
         episodes: season.anime?.episodes ?? null,
         reviewCount: seasonReviews.length,

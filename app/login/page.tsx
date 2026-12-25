@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 
 import { LoginExperience } from "@/components/auth/login/login-experience"
+import { getSafeRedirectPath } from "@/lib/clubs/membership.mjs"
 
 function getPosterImages(): string[] {
   const postersDir = path.join(process.cwd(), "public/images/posters")
@@ -16,8 +17,14 @@ function getPosterImages(): string[] {
   }
 }
 
-export default function LoginPage() {
-  const posters = getPosterImages()
+interface LoginPageProps {
+  searchParams: Promise<{ next?: string | string[] }>
+}
 
-  return <LoginExperience posters={posters} />
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const posters = getPosterImages()
+  const params = await searchParams
+  const next = getSafeRedirectPath(Array.isArray(params.next) ? params.next[0] : params.next)
+
+  return <LoginExperience posters={posters} redirectTo={next} />
 }

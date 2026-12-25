@@ -8,14 +8,12 @@ export default async function LandingPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  console.log("LANDING USER:", user)
+
   if (user) {
-    console.log("LANDING USER:", user)
     redirect("/my-clubs")
   }
-console.log("LANDING USER:", user)
+
   return (
-    
     <main className="min-h-screen bg-[#0F172A] text-white">
       <div className="max-w-6xl mx-auto px-6 py-20">
         {/* HERO */}
@@ -38,8 +36,9 @@ console.log("LANDING USER:", user)
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            {/* Signup lives on the login page (login + create account). */}
             <Link
-              href="/register"
+              href="/login"
               className="px-8 py-4 rounded-2xl bg-purple-600 hover:bg-purple-500 transition font-semibold"
             >
               Create Account

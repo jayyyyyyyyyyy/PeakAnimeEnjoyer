@@ -22,6 +22,7 @@ export async function getSeasonHistory(clubId: string) {
       id,
       title,
       created_at,
+      finished_at,
       minimum_episodes,
       anime:selected_anime_id (
         id,
@@ -68,7 +69,8 @@ export async function getSeasonHistory(clubId: string) {
     return {
       id: season.id,
       title: season.title,
-      finishedAt: season.created_at,
+      startedAt: season.created_at,
+      finishedAt: season.finished_at,
       anime,
       overall,
       reviewCount: seasonReviews.length,
@@ -85,6 +87,7 @@ export async function getSeasonDetail(seasonId: string) {
       id,
       title,
       created_at,
+      finished_at,
       minimum_episodes,
       anime:selected_anime_id (
         id,

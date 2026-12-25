@@ -18,19 +18,23 @@ describe("connected user-facing features", () => {
     assert.match(body, /<NotificationList notifications=\{appNotifications\}/)
   })
 
-  it("uses season and member progress props instead of hardcoded demo values", async () => {
-    const screen = await source("../components/screens/season-screen.tsx")
+  it("replaces the duplicate Season tab with Members (list, invite, management)", async () => {
     const app = await source("../components/anime-club-app.tsx")
-    assert.match(app, /<SeasonScreen season=\{season\} clubProgress=\{clubProgress\}/)
-    assert.match(screen, /season\.minimum_episodes/)
-    assert.match(screen, /clubProgress\.map/)
-    assert.doesNotMatch(screen, /Frieren|Marco|8\.7|unsplash\.com/i)
+    assert.match(app, /<MembersScreen club=\{club\} membership=\{membership\} members=\{members\}/)
+    assert.doesNotMatch(app, /SeasonScreen/)
+    const sidebar = await source("../components/layout/sidebar.tsx")
+    assert.match(sidebar, /\{ id: "members", icon: Users, label: "Members" \}/)
+    assert.doesNotMatch(sidebar, /id: "season"/)
+    const screen = await source("../components/screens/members-screen.tsx")
+    assert.match(screen, /<ClubMembersCard/)
   })
 
-  it("formats the season deadline without appending a time to the timestamp", async () => {
-    const screen = await source("../components/screens/season-screen.tsx")
-    assert.match(screen, /parseDeadline\(season\.deadline\)/)
-    assert.doesNotMatch(screen, /\$\{season\.deadline\}T00:00:00/)
+  it("shows a members preview on Home that opens the Members tab", async () => {
+    const home = await source("../components/screens/home-screen.tsx")
+    assert.match(home, /<MembersPreviewCard[\s\S]*?onOpenMembers=\{onOpenMembers\}/)
+    assert.doesNotMatch(home, /<ClubMembersCard/)
+    const app = await source("../components/anime-club-app.tsx")
+    assert.match(app, /onOpenMembers=\{\(\) => setActiveTab\("members"\)\}/)
   })
 
   it("sends the complete anime search term to AniList", async () => {
