@@ -54,7 +54,7 @@ including direct writes outside the app.
 | — → `PROPOSAL` | `seasons.ts::createSeason` | Owner | No other non-`FINISHED` season exists (also enforced by a unique index) |
 | `PROPOSAL` → `CHALLENGE` | `season-transition.ts::startChallenge` | Owner | ≥ 2 members **and** every participant has proposed (≥ 1 proposal) |
 | `CHALLENGE` (in place) | `season-transition.ts::setChallengeWinner` → RPC `set_season_challenge_winner` | Owner | Sets or **changes** the winner and `selected_anime_id` atomically |
-| `CHALLENGE` → `INTEREST_VOTING` | `season-transition.ts::configureSeason` | Owner | Winner chosen; sets `minimum_episodes` (≤ anime episode count) and `deadline` |
+| `CHALLENGE` → `INTEREST_VOTING` | `season-transition.ts::configureSeason` | Owner | Winner chosen; sets an optional title (≤ 80 chars), `minimum_episodes` (1 to the anime's episode count, or 1–2000 when unknown) and `deadline` (1–365 days); limits in `lib/season/season-config.mjs` |
 | `INTEREST_VOTING` → `ACTIVE` | `season-transition.ts::finishInterestVoting` | Owner | — |
 | `INTEREST_VOTING` → `ACTIVE` | `start_season_after_interest_votes` trigger | Automatic | Fires once every participant has voted (also re-checked when a member is skipped) |
 | `ACTIVE` → `REVIEW` | `finish-season.ts::finishSeason` | Owner | **Every** participant reached `minimum_episodes` (`canFinishSeason`) |

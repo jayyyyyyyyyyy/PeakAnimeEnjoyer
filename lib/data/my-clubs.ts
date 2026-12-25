@@ -178,7 +178,7 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
       supabase
         .from("seasons")
         .select(
-          "id, club_id, title, status, deadline, minimum_episodes, selected_anime_id, created_at, anime:selected_anime_id ( id, title, image_url, episodes )"
+          "id, club_id, title, status, deadline, minimum_episodes, selected_anime_id, created_at, anime:selected_anime_id ( id, title, image_url, banner_url, episodes )"
         )
         .in("club_id", clubIds)
         .neq("status", "FINISHED")

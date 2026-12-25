@@ -129,6 +129,7 @@ async function getHallOfFameRankings(
         id,
         title,
         image_url,
+        banner_url,
         episodes
       )
     `)
@@ -297,6 +298,7 @@ export async function getClubContext(
         id,
         title,
         image_url,
+        banner_url,
         episodes
       )
     `)
@@ -314,6 +316,7 @@ export async function getClubContext(
         id,
         title,
         image_url,
+        banner_url,
         episodes
       )
     `)

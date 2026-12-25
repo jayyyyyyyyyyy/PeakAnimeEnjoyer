@@ -783,4 +783,31 @@ describe("local Supabase account and season flow", () => {
       [owner.user.id, member.user.id].sort()
     )
   })
+
+  it("rejects out-of-range season settings written directly through the API", async () => {
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 10)
+    const club = await owner.supabase
+      .from("clubs")
+      .insert({ name: `Limits ${suffix}`, slug: `limits-${suffix}`, invite_code: `l${suffix}`, created_by: owner.user.id })
+      .select("id")
+      .single()
+    assertNoError(club.error)
+    assertNoError((await owner.supabase.from("club_members").insert({
+      club_id: club.data.id, user_id: owner.user.id, role: "OWNER",
+    })).error)
+
+    const season = await owner.supabase
+      .from("seasons")
+      .insert({ title: "Season 1", club_id: club.data.id, created_by: owner.user.id, status: "PROPOSAL" })
+      .select("id")
+      .single()
+    assertNoError(season.error)
+
+    const hugeGoal = await owner.supabase.from("seasons").update({ minimum_episodes: 20000 }).eq("id", season.data.id)
+    assert.ok(hugeGoal.error, "A goal above 10000 episodes is rejected")
+    const longTitle = await owner.supabase.from("seasons").update({ title: "x".repeat(121) }).eq("id", season.data.id)
+    assert.ok(longTitle.error, "A title above 120 characters is rejected")
+    assertNoError((await owner.supabase.from("seasons").update({ minimum_episodes: 24, title: "Winter" }).eq("id", season.data.id)).error)
+  })
 })
+

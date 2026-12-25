@@ -207,9 +207,15 @@ describe("club layout polish", () => {
     assert.match(sidebar, /overflow-y-auto p-1\.5/)
   })
 
-  it("shows the empty season state full width with the season steps", async () => {
+  it("uses two columns in every phase, with people on the right", async () => {
     const home = await read("../components/screens/home-screen.tsx")
-    assert.match(home, /season\s*\?\s*"lg:grid/)
+    assert.match(home, /<div className="lg:grid lg:grid-cols-\[minmax\(0,1\.6fr\)_minmax\(320px,1fr\)\]/)
+    const right = home.slice(home.indexOf('<div className="mt-6 space-y-6 lg:mt-0">'))
+    assert.match(right, /<ParticipantSkipCard/)
+    assert.match(right, /<ClubMembersCard/)
+  })
+
+  it("shows the season steps when there is no season", async () => {
     const card = await read("../components/season/empty-season-card.tsx")
     assert.match(card, /How a season works/)
     assert.match(card, /Start New Season/)

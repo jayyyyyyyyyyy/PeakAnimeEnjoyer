@@ -2,6 +2,7 @@ export interface AnimeRowInput {
   mal_id: number
   title: string
   image_url: string | null
+  banner_url: string | null
   synopsis: string | null
   episodes: number | null
   genres: string[]

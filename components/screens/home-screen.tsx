@@ -422,14 +422,9 @@ const canTrackProgress =
         </div>
       )}
 
-      <div
-        className={
-          // Without a season the empty state uses the whole width.
-          season
-            ? "lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(320px,0.55fr)] lg:gap-8 lg:items-start"
-            : undefined
-        }
-      >
+      {/* Two columns in every phase: the season on the left, people and
+          club status on the right, so the page uses the whole width. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
 
         <div className="space-y-6">
 
@@ -470,26 +465,11 @@ const canTrackProgress =
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 
-          {canManageSkips && season && (
-            <ParticipantSkipCard
-              seasonId={season.id}
-              status={season.status}
-              participants={participants}
-            />
-          )}
-
-          <ClubMembersCard
-            clubId={club.id}
-            inviteCode={club.invite_code ?? null}
-            isOwner={isOwner}
-            currentUserId={membership.user_id}
-            members={members}
-          />
-
         </div>
 
+        <div className="mt-6 space-y-6 lg:mt-0">
         {season?.status === "ACTIVE" && (
-          <div className="mt-6 space-y-6 lg:mt-0">
+          <>
             <ClubCompletionCard
               totalWatched={totalWatched}
               totalGoal={totalGoal}
@@ -509,10 +489,26 @@ const canTrackProgress =
             <SeasonDeadlineCard
               daysRemaining={daysRemaining}
             />
-          </div>
+          </>
         )}
 
- </div>
+          {canManageSkips && season && (
+            <ParticipantSkipCard
+              seasonId={season.id}
+              status={season.status}
+              participants={participants}
+            />
+          )}
+
+          <ClubMembersCard
+            clubId={club.id}
+            inviteCode={club.invite_code ?? null}
+            isOwner={isOwner}
+            currentUserId={membership.user_id}
+            members={members}
+          />
+        </div>
+      </div>
 
     </div>
   )

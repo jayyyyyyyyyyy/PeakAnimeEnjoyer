@@ -29,7 +29,8 @@ function getProgressText(club: ClubOverview): string | null {
 
 export function ClubCard({ club }: ClubCardProps) {
   const { season } = club
-  const rawCover = season?.anime?.image_url ?? null
+  // The wide banner fits the card better than the portrait cover.
+  const rawCover = season?.anime?.banner_url ?? season?.anime?.image_url ?? null
   // Only https covers, quoted for CSS, so a stored URL cannot break the style.
   const cover =
     rawCover && rawCover.startsWith("https://")

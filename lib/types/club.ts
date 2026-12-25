@@ -21,6 +21,7 @@ export interface SeasonAnime {
   id: string
   title: string
   image_url: string | null
+  banner_url?: string | null
   episodes: number | null
 }
 
