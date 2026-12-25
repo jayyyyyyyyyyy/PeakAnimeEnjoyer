@@ -45,6 +45,8 @@ One watching cycle for a club. Key columns:
 | FINISHED`. A club may have **at most one non-`FINISHED` season** at a time
 (checked in `createSeason` and enforced by the partial unique index
 `seasons_one_open_per_club`, so concurrent requests cannot open two). See [SEASON-LIFECYCLE.md](./SEASON-LIFECYCLE.md).
+`finished_at` is written only by the `seasons_set_finished_at` trigger (client
+values are ignored); History shows `created_at` – `finished_at`.
 New titles are "Season N". Check constraints (`NOT VALID`, so legacy rows are
 kept): `minimum_episodes` between 0 and 10000, `title` 1–120 characters. The
 app applies stricter limits (see `lib/season/season-config.mjs`).
@@ -193,6 +195,8 @@ Tracked migrations, in timestamp order:
 | `20261223100000_club_member_management.sql` | Invite code rotation, owner removing members, members leaving |
 | `20261224090000_unique_signup_username.sql` | Signup no longer fails when the email prefix is taken: the username gets a short suffix |
 | `20261225100000_season_limits_and_anime_banner.sql` | Season goal/title check constraints and `anime.banner_url` |
+| `20261225120000_season_finished_at.sql` | `seasons.finished_at`, set only by a trigger when the season becomes `FINISHED` |
+| `20261225130000_backfill_season_finished_at.sql` | Backfills `finished_at` of finished seasons from their last review (the first backfill was undone by the trigger) |
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through
@@ -210,6 +214,8 @@ environment, otherwise proposing an uncached anime fails.
 `20261224090000_unique_signup_username.sql` are applied to the hosted project
 as well. `20261225100000_season_limits_and_anime_banner.sql` is applied too; the app
 selects `anime.banner_url`, so it must exist wherever this code runs.
+`20261225120000` and `20261225130000` (season `finished_at`) are applied to the
+hosted project too.
 
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on

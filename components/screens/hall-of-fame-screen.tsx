@@ -94,6 +94,11 @@ function Podium({
                 <span className="line-clamp-2 text-xs font-bold text-white">
                   {entry.animeTitle}
                 </span>
+                {entry.proposerName ? (
+                  <span className="truncate text-[10px] text-white/50">
+                    by {entry.proposerName}
+                  </span>
+                ) : null}
                 <span className="text-sm font-black text-[#F59E0B]">
                   {formatScore(getCategoryScore(entry, category))}
                 </span>
@@ -215,6 +220,11 @@ export function HallOfFameScreen({
                       <p className="truncate font-semibold text-white">
                         {entry.animeTitle}
                       </p>
+                      {entry.proposerName ? (
+                        <p className="truncate text-xs text-pink-300/80">
+                          Proposed by {entry.proposerName}
+                        </p>
+                      ) : null}
                       <p className="text-xs text-white/50">
                         {entry.reviewCount} reviews
                         {entry.episodes

@@ -184,12 +184,14 @@ export interface HallOfFameSeason {
   id: string
   title: string
   anime?: SeasonAnime | null
+  proposerName?: string | null
 }
 
 export interface HallOfFameEntry {
   seasonId: string
   seasonTitle: string
   animeTitle: string
+  proposerName: string | null
   imageUrl: string | null
   episodes: number | null
   reviewCount: number

@@ -1,4 +1,5 @@
 import { buildHallOfFameRankings } from "@/lib/hall-of-fame/build-rankings"
+import { resolveProposers } from "@/lib/hall-of-fame/proposers.mjs"
 import { buildProfileStats } from "@/lib/profile/build-profile-stats"
 import { buildNotifications } from "@/lib/notifications/build-notifications"
 import { createClient } from "@/lib/supabase/server"
@@ -155,14 +156,39 @@ async function getHallOfFameRankings(
     return buildHallOfFameRankings([], [])
   }
 
-  const { data: reviews } = await supabase
-    .from("final_reviews")
-    .select("*")
-    .in("season_id", seasonIds)
-    .eq("revealed", true)
+  const [{ data: reviews }, { data: challenges }, { data: proposals }] =
+    await Promise.all([
+      supabase
+        .from("final_reviews")
+        .select("*")
+        .in("season_id", seasonIds)
+        .eq("revealed", true),
+      supabase
+        .from("season_challenges")
+        .select("season_id, winner_user_id")
+        .in("season_id", seasonIds),
+      supabase
+        .from("anime_proposals")
+        .select("season_id, user_id, anime_id")
+        .in("season_id", seasonIds),
+    ])
+
+  const proposerIds = resolveProposers(
+    hallSeasons,
+    (challenges ?? []) as { season_id: string; winner_user_id: string }[],
+    (proposals ?? []) as { season_id: string; user_id: string; anime_id: string }[]
+  )
+  const userIds = [...new Set(Object.values(proposerIds))]
+  const { data: profiles } = userIds.length
+    ? await supabase.from("profiles").select("id, username").in("id", userIds)
+    : { data: [] as { id: string; username: string | null }[] }
+  const names = new Map((profiles ?? []).map((profile) => [profile.id, profile.username]))
 
   return buildHallOfFameRankings(
-    hallSeasons,
+    hallSeasons.map((season) => ({
+      ...season,
+      proposerName: names.get(proposerIds[season.id]) ?? null,
+    })),
     (reviews ?? []) as FinalReview[]
   )
 }
