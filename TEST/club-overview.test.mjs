@@ -212,7 +212,7 @@ describe("club layout polish", () => {
     assert.match(home, /<div className="lg:grid lg:grid-cols-\[minmax\(0,1\.6fr\)_minmax\(320px,1fr\)\]/)
     const right = home.slice(home.indexOf('<div className="mt-6 space-y-6 lg:mt-0">'))
     assert.match(right, /<ParticipantSkipCard/)
-    assert.match(right, /<ClubMembersCard/)
+    assert.match(right, /<MembersPreviewCard/)
   })
 
   it("keeps the sidebar fixed while the page scrolls (regression: overflow-x-hidden broke sticky)", async () => {
@@ -226,7 +226,7 @@ describe("club layout polish", () => {
   it("bottom bar is 2 + 2 around the action, Profile moves to the account menu", async () => {
     const nav = await read("../components/bottom-nav.tsx")
     const ids = [...nav.matchAll(/\{ id: "(\w+)"/g)].map((match) => match[1])
-    assert.deepEqual(ids, ["home", "season", "action", "hall", "history"])
+    assert.deepEqual(ids, ["home", "members", "action", "hall", "history"])
     const app = await read("../components/anime-club-app.tsx")
     assert.match(app, /<ClubMobileMenu[\s\S]*?onOpenProfile=\{\(\) => setActiveTab\("profile"\)\}/)
     const menu = await read("../components/layout/club-mobile-menu.tsx")

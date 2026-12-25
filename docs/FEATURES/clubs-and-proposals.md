@@ -14,7 +14,7 @@ proposing anime, choosing the season's anime, and gauging interest.
   go to `/login?next=…` and come back after login (only same-site paths, see
   `lib/clubs/membership.mjs::getSafeRedirectPath`). Errors (invalid code,
   club in `REVIEW`) are shown on the page.
-- **Members card** (club Home, `components/clubs/club-members-card.tsx`) —
+- **Members tab** (replaces the old Season tab, which repeated the Home; the Home keeps a small preview, `members-preview-card.tsx`). **Members card** (`components/clubs/club-members-card.tsx`) —
   everyone sees the member list. The owner sees the invite code with
   **Copy invite link**, **Copy code** and **New code**, and can remove members;
   members can **Leave club**. Actions live in `app/actions/club-members.ts`

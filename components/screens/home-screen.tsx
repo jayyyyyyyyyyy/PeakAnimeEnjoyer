@@ -1,6 +1,6 @@
 "use client"
 
-import { ClubMembersCard } from "@/components/clubs/club-members-card"
+import { MembersPreviewCard } from "@/components/clubs/members-preview-card"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { getDaysRemaining } from "@/lib/season/get-days-remaining.mjs"
@@ -58,6 +58,7 @@ interface HomeScreenProps {
   currentUserSkipped: boolean
   reviewSummary: ReviewSummary
   appNotifications: AppNotification[]
+  onOpenMembers: () => void
 }
 
 export function HomeScreen({
@@ -77,6 +78,7 @@ export function HomeScreen({
   currentUserSkipped,
   reviewSummary,
   appNotifications,
+  onOpenMembers,
 }: HomeScreenProps) {
   const router = useRouter()
   const [startError, setStartError] = useState<string | null>(null)
@@ -510,12 +512,10 @@ const canTrackProgress =
             />
           )}
 
-          <ClubMembersCard
-            clubId={club.id}
-            inviteCode={club.invite_code ?? null}
-            isOwner={isOwner}
-            currentUserId={membership.user_id}
+          <MembersPreviewCard
             members={members}
+            isOwner={isOwner}
+            onOpenMembers={onOpenMembers}
           />
         </div>
       </div>

@@ -5,7 +5,7 @@ import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/layout/sidebar"
 import { ClubMobileMenu } from "@/components/layout/club-mobile-menu"
 import { HomeScreen } from "@/components/screens/home-screen"
-import { SeasonScreen } from "@/components/screens/season-screen"
+import { MembersScreen } from "@/components/screens/members-screen"
 import { HallOfFameScreen } from "@/components/screens/hall-of-fame-screen"
 import { ProfileScreen } from "@/components/screens/profile-screen"
 import { ActionModal } from "@/components/action-modal"
@@ -134,11 +134,12 @@ export default function AnimeClubApp({
               currentUserSkipped={currentUserSkipped}
               reviewSummary={reviewSummary}
               appNotifications={appNotifications}
+              onOpenMembers={() => setActiveTab("members")}
             />
           )}
 
-          {activeTab === "season" && (
-            <SeasonScreen season={season} clubProgress={clubProgress} />
+          {activeTab === "members" && (
+            <MembersScreen club={club} membership={membership} members={members} />
           )}
 
           {activeTab === "hall" && (

@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Home, Tv, Trophy, User, LayoutGrid, History } from "lucide-react"
+import { Home, Users, Trophy, User, LayoutGrid, History } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { LogoutButton } from "@/components/auth/logout-button"
 
@@ -21,7 +21,7 @@ interface SidebarProps {
 
 const NAV_TABS = [
   { id: "home", icon: Home, label: "Home" },
-  { id: "season", icon: Tv, label: "Season" },
+  { id: "members", icon: Users, label: "Members" },
   { id: "hall", icon: Trophy, label: "Hall of Fame" },
   { id: "history", icon: History, label: "History" },
   { id: "profile", icon: User, label: "Profile" },
