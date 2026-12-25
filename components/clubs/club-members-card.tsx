@@ -122,8 +122,8 @@ export function ClubMembersCard({
     setError(null)
     const result = await leaveClub(clubId)
     if (result.ok) {
-      router.push("/my-clubs")
-      router.refresh()
+      // Full page load, for the same reason as after joining a club.
+      window.location.assign("/my-clubs")
       return
     }
     setError(result.error)

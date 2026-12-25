@@ -123,6 +123,10 @@ describe("member management wiring", () => {
     const form = await read("../components/clubs/join-club-form.tsx")
     assert.match(form, /role="alert"/)
     assert.doesNotMatch(form, /console\.error/)
+    // Regression: router.push + router.refresh after the action was cancelled
+    // and left new members on the join page.
+    assert.match(form, /window\.location\.assign\(`\/club\//)
+    assert.doesNotMatch(form, /router\.(push|refresh)/)
     const page = await read("../app/join-club/page.tsx")
     assert.match(page, /normalizeInviteCode\(rawCode\)/)
     assert.match(page, /redirect\(`\/login\?next=/)
@@ -140,6 +144,7 @@ describe("member management wiring", () => {
     assert.match(card, /isOwner && code \?/)
     assert.match(card, /isOwner && !isSelf && member\.role !== "OWNER"/)
     assert.match(card, /!isOwner \?/)
+    assert.match(card, /window\.location\.assign\("\/my-clubs"\)/)
     const home = await read("../components/screens/home-screen.tsx")
     assert.match(home, /<ClubMembersCard/)
   })

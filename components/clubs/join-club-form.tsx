@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { KeyRound, Loader2 } from "lucide-react"
 
 import { joinClub } from "@/app/actions/join-club"
@@ -16,8 +15,6 @@ interface JoinClubFormProps {
 }
 
 export function JoinClubForm({ initialCode }: JoinClubFormProps) {
-  const router = useRouter()
-
   const [inviteCode, setInviteCode] = useState(initialCode)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -31,14 +28,16 @@ export function JoinClubForm({ initialCode }: JoinClubFormProps) {
 
       if (!result.ok) {
         setError(result.error)
+        setLoading(false)
         return
       }
 
-      router.push(`/club/${result.club.slug}`)
-      router.refresh()
+      // Full page load: a client push right after the server action could be
+      // cancelled, leaving the user on this page although they had joined.
+      // The button stays in "Joining..." until the club page opens.
+      window.location.assign(`/club/${encodeURIComponent(result.club.slug)}`)
     } catch {
       setError("Unable to join this club. Please try again.")
-    } finally {
       setLoading(false)
     }
   }
