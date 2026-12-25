@@ -30,6 +30,7 @@ import { SKIPPABLE_PHASES } from "@/lib/season/participation.mjs"
 import { ParticipantSkipCard } from "@/components/season/participant-skip-card"
 import { updateEpisodeProgress } from "@/app/actions/progress"
 import { AnimeCard } from "@/components/season/anime-card"
+import { NextSeasonCard } from "@/components/season/next-season-card"
 import { finishSeason } from "@/app/actions/finish-season"
 import { ClubCompletionCard } from "@/components/season/club-completion-card"
 import { ClubProgressCard } from "@/components/season/club-progress-card"
@@ -427,6 +428,15 @@ const canTrackProgress =
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
 
         <div className="space-y-6">
+
+          {/* After a finished season the next step comes first. */}
+          {season?.status === "FINISHED" && (
+            <NextSeasonCard
+              clubId={club.id}
+              isOwner={isOwner}
+              seasonTitle={season.title}
+            />
+          )}
 
           {season?.anime && (
             <AnimeCard

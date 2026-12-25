@@ -215,6 +215,16 @@ describe("club layout polish", () => {
     assert.match(right, /<ClubMembersCard/)
   })
 
+  it("offers the next season after a finished one (regression: no way to start it)", async () => {
+    const home = await read("../components/screens/home-screen.tsx")
+    assert.match(home, /season\?\.status === "FINISHED" && \(\s*<NextSeasonCard/)
+    assert.ok(home.indexOf("<NextSeasonCard") < home.indexOf("<AnimeCard"), "next season card comes first")
+    const card = await read("../components/season/next-season-card.tsx")
+    assert.match(card, /createSeason\(clubId\)/)
+    assert.match(card, /\{isOwner \? \(\s*<button/)
+    assert.match(card, /role="alert"/)
+  })
+
   it("shows the season steps when there is no season", async () => {
     const card = await read("../components/season/empty-season-card.tsx")
     assert.match(card, /How a season works/)
