@@ -215,6 +215,25 @@ describe("club layout polish", () => {
     assert.match(right, /<ClubMembersCard/)
   })
 
+  it("keeps the sidebar fixed while the page scrolls (regression: overflow-x-hidden broke sticky)", async () => {
+    const app = await read("../components/anime-club-app.tsx")
+    assert.match(app, /<main className="[^"]*overflow-x-clip/)
+    assert.doesNotMatch(app, /<main className="[^"]*overflow-x-hidden/)
+    const sidebar = await read("../components/layout/sidebar.tsx")
+    assert.match(sidebar, /"sticky top-0 h-screen/)
+  })
+
+  it("bottom bar is 2 + 2 around the action, Profile moves to the account menu", async () => {
+    const nav = await read("../components/bottom-nav.tsx")
+    const ids = [...nav.matchAll(/\{ id: "(\w+)"/g)].map((match) => match[1])
+    assert.deepEqual(ids, ["home", "season", "action", "hall", "history"])
+    const app = await read("../components/anime-club-app.tsx")
+    assert.match(app, /<ClubMobileMenu[\s\S]*?onOpenProfile=\{\(\) => setActiveTab\("profile"\)\}/)
+    const menu = await read("../components/layout/club-mobile-menu.tsx")
+    assert.match(menu, /onSelect=\{onOpenProfile\}/)
+    assert.match(menu, /href="\/settings"/)
+  })
+
   it("offers the next season after a finished one (regression: no way to start it)", async () => {
     const home = await read("../components/screens/home-screen.tsx")
     assert.match(home, /season\?\.status === "FINISHED" && \(\s*<NextSeasonCard/)

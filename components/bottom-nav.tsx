@@ -1,6 +1,6 @@
 "use client"
 
-import { Home, Tv, Plus, Trophy, User, History } from "lucide-react"
+import { Home, Tv, Plus, Trophy, History } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface BottomNavProps {
@@ -15,7 +15,7 @@ const tabs = [
   { id: "action", icon: Plus, label: "Action", isCenter: true },
   { id: "hall", icon: Trophy, label: "Hall" },
   { id: "history", icon: History, label: "History" },
-  { id: "profile", icon: User, label: "Profile" },
+  // Profile is in the account menu at the top: 2 + 2 around the "+".
 ]
 
 export function BottomNav({ activeTab, onTabChange, className }: BottomNavProps) {
