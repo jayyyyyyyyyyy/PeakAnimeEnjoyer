@@ -51,3 +51,12 @@ describe("repository hygiene", () => {
     assert.doesNotMatch(landing, /console\.log/)
   })
 })
+
+describe("LAN dev access", () => {
+  it("reads extra dev origins from the environment, never a hardcoded IP", async () => {
+    const config = await readFile(new URL("../next.config.mjs", import.meta.url), "utf8")
+    assert.match(config, /process\.env\.DEV_ALLOWED_ORIGINS/)
+    assert.match(config, /allowedDevOrigins,/)
+    assert.doesNotMatch(config, /\b\d{1,3}(\.\d{1,3}){3}\b/)
+  })
+})

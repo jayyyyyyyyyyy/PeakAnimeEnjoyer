@@ -23,6 +23,11 @@ and must never get a `NEXT_PUBLIC_` prefix or be committed. Set it in the
 hosting provider's environment too. Without it, proposing an anime that is not
 cached yet fails with a clear error.
 
+Optional, dev only: `DEV_ALLOWED_ORIGINS=192.168.x.y` (comma separated) lets
+other devices on the same network open `http://192.168.x.y:3000`. Next.js
+blocks dev resources for hosts other than localhost, so without it the page
+loads but its buttons do nothing. Restart `npm run dev` after changing it.
+
 ## Commands
 
 ```bash
