@@ -197,6 +197,7 @@ Tracked migrations, in timestamp order:
 | `20261225100000_season_limits_and_anime_banner.sql` | Season goal/title check constraints and `anime.banner_url` |
 | `20261225120000_season_finished_at.sql` | `seasons.finished_at`, set only by a trigger when the season becomes `FINISHED` |
 | `20261225130000_backfill_season_finished_at.sql` | Backfills `finished_at` of finished seasons from their last review (the first backfill was undone by the trigger) |
+| `20261227100000_owner_phase_completion.sql` | `get_season_phase_completion(season)`: owner only, one flag per member (proposed / voted / reached goal / reviewed), no proposal content |
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through

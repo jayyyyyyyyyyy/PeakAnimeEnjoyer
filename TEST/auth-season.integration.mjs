@@ -809,5 +809,34 @@ describe("local Supabase account and season flow", () => {
     assert.ok(longTitle.error, "A title above 120 characters is rejected")
     assertNoError((await owner.supabase.from("seasons").update({ minimum_episodes: 24, title: "Winter" }).eq("id", season.data.id)).error)
   })
+
+  it("shows the owner who has proposed, and refuses members", async () => {
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 10)
+    const club = await owner.supabase
+      .from("clubs")
+      .insert({ name: `Completion ${suffix}`, slug: `completion-${suffix}`, invite_code: `c${suffix}`, created_by: owner.user.id })
+      .select("id, invite_code")
+      .single()
+    assertNoError(club.error)
+    assertNoError((await owner.supabase.from("club_members").insert({
+      club_id: club.data.id, user_id: owner.user.id, role: "OWNER",
+    })).error)
+    assertNoError((await member.supabase.rpc("join_club_by_invite_code", { p_invite_code: club.data.invite_code })).error)
+
+    const season = await owner.supabase
+      .from("seasons")
+      .insert({ title: "Season 1", club_id: club.data.id, created_by: owner.user.id, status: "PROPOSAL" })
+      .select("id")
+      .single()
+    assertNoError(season.error)
+
+    const before = await owner.supabase.rpc("get_season_phase_completion", { p_season_id: season.data.id })
+    assertNoError(before.error)
+    assert.equal(before.data.length, 2)
+    assert.ok(before.data.every((row) => row.completed === false))
+
+    const denied = await member.supabase.rpc("get_season_phase_completion", { p_season_id: season.data.id })
+    assert.ok(denied.error, "Members cannot see who has proposed")
+  })
 })
 

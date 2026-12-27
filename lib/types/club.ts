@@ -127,6 +127,8 @@ export interface SeasonParticipant {
   username: string
   role: ClubRole
   skip: SeasonMemberSkip | null
+  // Owner only: done their part in the current phase. Null when unknown.
+  completed?: boolean | null
 }
 
 export interface FinalReview {
