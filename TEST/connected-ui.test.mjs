@@ -8,9 +8,10 @@ async function source(path) {
 
 describe("connected user-facing features", () => {
   it("renders real season results for revealed finished seasons", async () => {
-    const body = await source("../components/season/season-status-card.tsx")
-    assert.match(body, /case "FINISHED"[\s\S]*?reviewSummary\.revealed/)
-    assert.match(body, /<SeasonResultsCard/)
+    const home = await source("../components/screens/home-screen.tsx")
+    assert.match(home, /season\?\.status === "FINISHED" && reviewSummary\.revealed\s*\? reviewSummary\.averages\s*: null/)
+    assert.match(home, /season && finishedAverages \? \([\s\S]*?<SeasonResultsCard season=\{season\} averages=\{finishedAverages\}/)
+    assert.match(home, /<SeasonReviews reviews=\{reviewSummary\.reviews\}/)
   })
 
   it("renders derived notifications on Home", async () => {

@@ -72,6 +72,10 @@ Once revealed, every member sees the season averages — Overall plus each of th
 seven categories — followed by all individual reviews. Averages are computed in
 `getClubContext` (`calculateReviewAverages`).
 
+On desktop, Home uses the full width after a finished season: the next-season
+banner, then the anime card beside the averages, then the reviews two per row,
+then a one-row members summary. On phones everything stacks in that order.
+
 ## Data
 
 Table `final_reviews`: seven `1–10` category integers, a `numeric(4,2)`

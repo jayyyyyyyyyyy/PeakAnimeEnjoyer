@@ -3,8 +3,10 @@ import { readFile } from "node:fs/promises"
 import { describe, it } from "node:test"
 
 import {
+  CLUB_PLACEHOLDER_IMAGE,
   collectPendingActions,
   formatDaysRemaining,
+  getClubImages,
   getClubPendingActions,
   getInitials,
   getPhaseLabel,
@@ -145,6 +147,35 @@ describe("labels", () => {
   })
 })
 
+describe("getClubImages", () => {
+  const banner_url = "https://img.test/banner.jpg"
+  const image_url = "https://img.test/cover.jpg"
+
+  it("puts the whole cover over the sharp banner", () => {
+    assert.deepEqual(getClubImages({ banner_url, image_url }), { poster: image_url, backdrop: banner_url, softBackdrop: false })
+  })
+
+  it("softens the cover as backdrop when the banner is missing or not https", () => {
+    for (const bad of [null, "", "http://img.test/b.jpg"]) {
+      assert.deepEqual(getClubImages({ banner_url: bad, image_url }), { poster: image_url, backdrop: image_url, softBackdrop: true })
+    }
+  })
+
+  it("uses the banner alone without a cover", () => {
+    assert.deepEqual(getClubImages({ banner_url, image_url: null }), { poster: null, backdrop: banner_url, softBackdrop: false })
+  })
+
+  it("falls back to the placeholder without a usable image", () => {
+    for (const anime of [null, undefined, {}, { banner_url: "", image_url: null }, { image_url: "javascript:alert(1)" }]) {
+      assert.deepEqual(getClubImages(anime), { poster: null, backdrop: CLUB_PLACEHOLDER_IMAGE, softBackdrop: false })
+    }
+  })
+
+  it("escapes characters that would break out of the CSS url", () => {
+    assert.equal(getClubImages({ image_url: 'https://img.test/a".jpg' }).poster, "https://img.test/a%22.jpg")
+  })
+})
+
 describe("My Clubs page wiring", () => {
   const read = (path) => readFile(new URL(path, import.meta.url), "utf8")
 
@@ -179,9 +210,10 @@ describe("My Clubs page wiring", () => {
     assert.match(settings, /\.eq\("id", user\.id\)/)
   })
 
-  it("only uses https anime covers in the card style", async () => {
+  it("shows the open season's anime on the card, or an existing placeholder", async () => {
     const card = await read("../components/clubs/club-card.tsx")
-    assert.match(card, /startsWith\("https:\/\/"\)/)
+    assert.match(card, /getClubImages\(season\?\.anime\)/)
+    assert.match(await read(`../public${CLUB_PLACEHOLDER_IMAGE}`), /<svg/)
   })
 
   it("no longer exposes the debug dashboard", async () => {
@@ -207,12 +239,23 @@ describe("club layout polish", () => {
     assert.match(sidebar, /overflow-y-auto p-1\.5/)
   })
 
-  it("uses two columns in every phase, with people on the right", async () => {
+  it("uses two columns while a season is open, with people on the right", async () => {
     const home = await read("../components/screens/home-screen.tsx")
     assert.match(home, /<div className="lg:grid lg:grid-cols-\[minmax\(0,1\.6fr\)_minmax\(320px,1fr\)\]/)
     const right = home.slice(home.indexOf('<div className="mt-6 space-y-6 lg:mt-0">'))
     assert.match(right, /<ParticipantSkipCard/)
     assert.match(right, /<MembersPreviewCard/)
+  })
+
+  it("fills the width after a finished season (regression: empty right column)", async () => {
+    const home = await read("../components/screens/home-screen.tsx")
+    const finished = home.slice(home.indexOf("season && finishedAverages ? ("), home.indexOf("Two columns in every other phase"))
+    const order = ["<AnimeCard", "<SeasonResultsCard", "<SeasonReviews", "<MembersPreviewCard"].map((tag) => finished.indexOf(tag))
+    assert.ok(order.every((index) => index >= 0), "every block is rendered")
+    assert.deepEqual(order, [...order].sort((a, b) => a - b))
+    assert.match(finished, /<MembersPreviewCard[\s\S]*?\bwide\b/)
+    const results = await read("../components/review/season-results-card.tsx")
+    assert.match(results, /lg:grid-cols-2[\s\S]*?lg:last:odd:col-span-2/)
   })
 
   it("keeps the sidebar fixed while the page scrolls (regression: overflow-x-hidden broke sticky)", async () => {

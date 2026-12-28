@@ -9,7 +9,15 @@ import { Input } from "@/components/ui/input"
 import { GlassCard } from "../shared/glass-card"
 import { Logo } from "./logo"
 
+const primaryClass =
+  "h-14 w-full rounded-2xl bg-gradient-to-r from-pink-500 to-fuchsia-500 text-base font-semibold text-white transition-all duration-300 hover:scale-[1.01] hover:shadow-[0_0_50px_rgba(236,72,153,.45)] active:scale-[0.99]"
+
+const secondaryClass =
+  "h-14 w-full rounded-2xl border-pink-500/20 bg-transparent text-base font-semibold text-pink-300 transition-all duration-300 hover:border-pink-400 hover:bg-pink-500/10 hover:text-white"
+
 interface LoginFormProps {
+  signupFirst: boolean
+
   email: string
   password: string
 
@@ -24,6 +32,7 @@ interface LoginFormProps {
 }
 
 export function LoginForm({
+  signupFirst,
   email,
   password,
   setEmail,
@@ -35,10 +44,58 @@ export function LoginForm({
 }: LoginFormProps) {
   const [showPassword, setShowPassword] = useState(false)
 
+  const loginButton = (
+    <Button
+      variant={signupFirst ? "outline" : "default"}
+      onClick={onLogin}
+      disabled={loginLoading}
+      className={signupFirst ? secondaryClass : primaryClass}
+    >
+      {loginLoading ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Signing in...
+        </>
+      ) : (
+        <>
+          <LogIn className="mr-2 h-4 w-4" />
+          Login
+        </>
+      )}
+    </Button>
+  )
+
+  const signupButton = (
+    <Button
+      variant={signupFirst ? "default" : "outline"}
+      onClick={onSignup}
+      disabled={signupLoading}
+      className={signupFirst ? primaryClass : secondaryClass}
+    >
+      {signupLoading ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          Creating account...
+        </>
+      ) : (
+        <>
+          <UserPlus className="mr-2 h-4 w-4" />
+          Sign Up
+        </>
+      )}
+    </Button>
+  )
+
   return (
     <GlassCard className="w-full max-w-[600px] px-12 py-14 lg:px-14 lg:py-16">
 
       <Logo />
+
+      {signupFirst && (
+        <h2 className="mb-6 text-center text-lg font-semibold text-white">
+          Create your account
+        </h2>
+      )}
 
       <div className="space-y-5">
 
@@ -85,7 +142,7 @@ export function LoginForm({
           <Input
             type={showPassword ? "text" : "password"}
             placeholder="Password"
-            autoComplete="current-password"
+            autoComplete={signupFirst ? "new-password" : "current-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="
@@ -147,38 +204,7 @@ export function LoginForm({
       </div>
 
       <div className="mt-8 space-y-5">
-        <Button
-          onClick={onLogin}
-          disabled={loginLoading}
-          className="
-            h-14
-            w-full
-            rounded-2xl
-            bg-gradient-to-r
-            from-pink-500
-            to-fuchsia-500
-            text-base
-            font-semibold
-            text-white
-            transition-all
-            duration-300
-            hover:scale-[1.01]
-            hover:shadow-[0_0_50px_rgba(236,72,153,.45)]
-            active:scale-[0.99]
-          "
-        >
-          {loginLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Signing in...
-            </>
-          ) : (
-            <>
-              <LogIn className="mr-2 h-4 w-4" />
-              Login
-            </>
-          )}
-        </Button>
+        {signupFirst ? signupButton : loginButton}
 
         <div className="flex items-center gap-4">
           <div className="h-px flex-1 bg-white/10" />
@@ -190,38 +216,7 @@ export function LoginForm({
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
-        <Button
-          variant="outline"
-          onClick={onSignup}
-          disabled={signupLoading}
-          className="
-            h-14
-            w-full
-            rounded-2xl
-            border-pink-500/20
-            bg-transparent
-            text-base
-            font-semibold
-            text-pink-300
-            transition-all
-            duration-300
-            hover:border-pink-400
-            hover:bg-pink-500/10
-            hover:text-white
-          "
-        >
-          {signupLoading ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              Creating account...
-            </>
-          ) : (
-            <>
-              <UserPlus className="mr-2 h-4 w-4" />
-              Sign Up
-            </>
-          )}
-        </Button>
+        {signupFirst ? loginButton : signupButton}
       </div>
     </GlassCard>
   )

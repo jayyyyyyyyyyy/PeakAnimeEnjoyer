@@ -1,7 +1,10 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import { refreshAnimeIfStale } from "@/lib/data/anime-refresh"
 import {
   fetchAniListAnimeByMalId,
   parseMalId,
@@ -37,6 +40,7 @@ export async function findOrCreateAnime(malIdInput: number) {
   }
 
   if (existing) {
+    after(() => refreshAnimeIfStale(existing.id))
     return existing
   }
 

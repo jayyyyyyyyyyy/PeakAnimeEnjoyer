@@ -56,7 +56,8 @@ Cached anime metadata. Keyed by `mal_id` (unique; historical name — data now
 comes from AniList). Columns: `title`, `image_url` (AniList cover, largest
 size), `banner_url` (AniList wide banner, https only, may be null),
 `synopsis`, `episodes`,
-`genres`, `aired_year`. Authenticated users can only read it; rows are
+`genres`, `aired_year`, `synced_at` (last AniList read, null = refresh at the
+next visit). Authenticated users can only read it; rows are
 inserted by `findOrCreateAnime` with the service role after a server-side
 AniList lookup.
 
@@ -198,6 +199,7 @@ Tracked migrations, in timestamp order:
 | `20261225120000_season_finished_at.sql` | `seasons.finished_at`, set only by a trigger when the season becomes `FINISHED` |
 | `20261225130000_backfill_season_finished_at.sql` | Backfills `finished_at` of finished seasons from their last review (the first backfill was undone by the trigger) |
 | `20261227100000_owner_phase_completion.sql` | `get_season_phase_completion(season)`: owner only, one flag per member (proposed / voted / reached goal / reviewed), no proposal content |
+| `20261228100000_anime_synced_at.sql` | `anime.synced_at`, used to refresh saved metadata |
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through
@@ -216,7 +218,8 @@ environment, otherwise proposing an uncached anime fails.
 as well. `20261225100000_season_limits_and_anime_banner.sql` is applied too; the app
 selects `anime.banner_url`, so it must exist wherever this code runs.
 `20261225120000` and `20261225130000` (season `finished_at`) are applied to the
-hosted project too.
+hosted project too. `20261228100000_anime_synced_at.sql` was applied on
+2026-12-28, with every earlier migration already in place.
 
 The remote database already has the `on_auth_user_created` trigger. The
 `20261214090000_install_auth_profile_trigger.sql` migration recreates it on

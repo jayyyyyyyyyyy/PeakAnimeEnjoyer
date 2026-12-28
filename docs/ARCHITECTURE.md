@@ -129,15 +129,18 @@ modals. Screens under `components/screens/` compose feature cards from
 
 Email/password auth via Supabase (`signInWithPassword` / `signUp` in
 `components/auth/login/login-experience.tsx`). Each user has a row in the
-`profiles` table (`username`, `role`). The landing page (`app/page.tsx`) and the
-club/dashboard routes redirect to `/login` when there is no session, and
-`/my-clubs` once signed in.
+`profiles` table (`username`, `role`). The landing page (`app/page.tsx`) is
+public and redirects to `/my-clubs` once signed in; its "Create account" links
+open `/login?mode=signup`, which makes sign up the main button. The
+club/dashboard routes redirect to `/login` when there is no session.
 
 ## External data — anime metadata
 
 Anime search in the proposal form queries the **AniList GraphQL API**
 (`https://graphql.anilist.co`, with retry/backoff in
-`components/season/anime-proposal-form.tsx`). When a member proposes, the
+`components/season/anime-proposal-form.tsx`, query and labels in
+`lib/anime/search.mjs`). AniList matches English, romaji and synonyms, so its
+results are not filtered again; adult titles are excluded. When a member proposes, the
 browser sends only the MyAnimeList id to `findOrCreateAnime`
 (`app/actions/anime.ts`); the server reads title, image, episodes, genres and
 year from AniList itself (`lib/anime/anilist.mjs`) and persists them into the
@@ -147,3 +150,11 @@ because the row is shared by every club and `episodes` caps goals and
 progress. The `mal_id` column name is historical (an earlier Jikan/MAL
 integration); data now originates from AniList. The insert handles the
 unique-constraint race when two members pick the same anime simultaneously.
+
+Only proposed anime are saved, never the whole catalogue: AniList's terms
+forbid bulk collection. Saved rows are refreshed by
+`lib/data/anime-refresh.ts`, after the response, when an anime is proposed
+again or its open season is visited: daily while the episode count is unknown,
+otherwise every 30 days, one hour after a failure
+(`lib/anime/refresh-policy.mjs`). A new episode count below the goal of an
+open season is ignored, because it would make the goal unreachable.

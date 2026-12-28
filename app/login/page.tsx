@@ -18,7 +18,7 @@ function getPosterImages(): string[] {
 }
 
 interface LoginPageProps {
-  searchParams: Promise<{ next?: string | string[] }>
+  searchParams: Promise<{ next?: string | string[]; mode?: string | string[] }>
 }
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
@@ -26,5 +26,11 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
   const params = await searchParams
   const next = getSafeRedirectPath(Array.isArray(params.next) ? params.next[0] : params.next)
 
-  return <LoginExperience posters={posters} redirectTo={next} />
+  return (
+    <LoginExperience
+      posters={posters}
+      redirectTo={next}
+      signupFirst={params.mode === "signup"}
+    />
+  )
 }

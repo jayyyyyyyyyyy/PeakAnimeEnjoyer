@@ -137,7 +137,7 @@ describe("findOrCreateAnime trusts only the server-side lookup", () => {
       new URL("../components/season/anime-proposal-form.tsx", import.meta.url),
       "utf8"
     )
-    assert.match(form, /findOrCreateAnime\(anime\.mal_id\)/)
+    assert.match(form, /findOrCreateAnime\(anime\.malId\)/)
     assert.doesNotMatch(form, /findOrCreateAnime\(\{/)
   })
 })

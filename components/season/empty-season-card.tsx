@@ -2,17 +2,10 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, Dices, Sparkles, Star, ThumbsUp, Trophy, Tv } from "lucide-react"
+import { ArrowRight, Sparkles } from "lucide-react"
 
 import { createSeason } from "@/app/actions/seasons"
-
-const SEASON_STEPS = [
-  { icon: Dices, title: "Propose", body: "Everyone secretly picks an anime." },
-  { icon: Trophy, title: "Challenge", body: "A challenge decides the winner." },
-  { icon: ThumbsUp, title: "Interest vote", body: "Say how hyped you are." },
-  { icon: Tv, title: "Watch", body: "Track episodes with the club." },
-  { icon: Star, title: "Review", body: "Rate it and reveal together." },
-] as const
+import { SEASON_STEPS } from "./season-steps"
 
 interface EmptySeasonCardProps {
   clubId: string

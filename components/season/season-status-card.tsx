@@ -10,8 +10,6 @@ import { ProposalStatusCard } from "./proposal-status-card"
 import { ChallengeStatusCard } from "./challenge-status-card"
 import { InterestVotingCard } from "./interest-voting-card"
 import { EmptySeasonCard } from "./empty-season-card"
-import { SeasonResultsCard } from "@/components/review/season-results-card"
-import type { ReviewSummary } from "@/lib/types/club"
 
 interface SeasonStatusCardProps {
   clubId: string
@@ -25,7 +23,6 @@ interface SeasonStatusCardProps {
   isSkipped: boolean
 
   challenge: SeasonChallenge | null
-  reviewSummary: ReviewSummary
 
   interestVote: InterestVote | null
   progress: EpisodeProgress | null
@@ -120,14 +117,7 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
         />
       )
 
-    case "FINISHED":
-      return props.reviewSummary.revealed ? (
-        <SeasonResultsCard
-          season={props.season}
-          reviewSummary={props.reviewSummary}
-        />
-      ) : null
-
+    // FINISHED has its own layout in HomeScreen.
     default:
       return null
   }

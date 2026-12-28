@@ -47,6 +47,10 @@ export interface ClubPendingAction extends PendingAction {
   deadline: string | null
 }
 
+export const CLUB_PLACEHOLDER_IMAGE: string
+export function getClubImages(
+  anime: { banner_url?: string | null; image_url?: string | null } | null | undefined
+): { poster: string | null; backdrop: string; softBackdrop: boolean }
 export function getPhaseLabel(status: SeasonStatus | null): string
 export function getClubPendingActions(state: ClubActionState): PendingAction[]
 export function collectPendingActions(clubs: ClubActions[]): ClubPendingAction[]

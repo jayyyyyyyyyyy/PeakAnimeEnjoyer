@@ -1,7 +1,9 @@
 import AnimeClubApp from "@/components/anime-club-app"
 import { getClubContext } from "@/lib/data/club-context"
 import { getUserClubs } from "@/app/actions/clubs"
+import { refreshAnimeIfStale } from "@/lib/data/anime-refresh"
 import { notFound, redirect } from "next/navigation"
+import { after } from "next/server"
 
 interface PageProps {
   params: Promise<{
@@ -33,6 +35,13 @@ export default async function ClubPage({
   if (!context.club) {
     notFound()
   }
+
+  // Keep the open season's anime current (episode count, cover, banner).
+  const animeId =
+    context.season && context.season.status !== "FINISHED"
+      ? context.season.anime?.id
+      : null
+  if (animeId) after(() => refreshAnimeIfStale(animeId))
 
   const rawMemberships = await getUserClubs()
 

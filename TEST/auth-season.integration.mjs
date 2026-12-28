@@ -154,9 +154,10 @@ describe("local Supabase account and season flow", () => {
 
     const animeRows = await owner.supabase
       .from("anime")
-      .select("id, mal_id, episodes")
+      .select("id, mal_id, episodes, synced_at")
       .in("mal_id", [9900001, 9900002])
     assertNoError(animeRows.error)
+    assert.ok(animeRows.data.every((anime) => anime.synced_at), "New anime rows start as fresh")
     const directAnimeInsert = await member.supabase.from("anime").insert({
       mal_id: 9900999,
       title: "Forged anime",

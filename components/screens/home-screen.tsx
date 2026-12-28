@@ -36,6 +36,7 @@ import { ClubCompletionCard } from "@/components/season/club-completion-card"
 import { ClubProgressCard } from "@/components/season/club-progress-card"
 import { SeasonDeadlineCard } from "@/components/season/season-deadline-card"
 import { HomeHeader } from "@/components/layout/home-header"
+import { SeasonResultsCard, SeasonReviews } from "@/components/review/season-results-card"
 import { SeasonStatusCard } from "@/components/season/season-status-card"
 import { ReviewScreen } from "@/components/review/review-screen"
 import { submitReview } from "@/app/actions/submit-review"
@@ -341,6 +342,11 @@ const daysRemaining = season?.deadline ? remainingDays : 0
 const isOwner = membership.role === "OWNER"
 const canManageSkips =
   isOwner && season !== null && SKIPPABLE_PHASES.includes(season.status)
+// Averages of a finished, revealed season: they switch Home to the results layout.
+const finishedAverages =
+  season?.status === "FINISHED" && reviewSummary.revealed
+    ? reviewSummary.averages
+    : null
 const canTrackProgress =
   season?.status === "ACTIVE" && !!interestVote && !currentUserSkipped
 
@@ -425,20 +431,50 @@ const canTrackProgress =
         </div>
       )}
 
-      {/* Two columns in every phase: the season on the left, people and
-          club status on the right, so the page uses the whole width. */}
+      {/* After a finished season the next step comes first, full width. */}
+      {season?.status === "FINISHED" && (
+        <NextSeasonCard
+          clubId={club.id}
+          isOwner={isOwner}
+          seasonTitle={season.title}
+        />
+      )}
+
+      {season && finishedAverages ? (
+        <>
+          {/* Same-height pair: the anime and what the club thought of it. */}
+          <div
+            className={
+              season.anime
+                ? "grid gap-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:gap-8"
+                : undefined
+            }
+          >
+            <AnimeCard
+              season={season}
+              canTrackProgress={false}
+              episodesWatched={episodesWatched}
+              setEpisodesWatched={setEpisodesWatched}
+              handleSaveProgress={handleSaveProgress}
+            />
+            <SeasonResultsCard season={season} averages={finishedAverages} />
+          </div>
+
+          <SeasonReviews reviews={reviewSummary.reviews} />
+
+          <MembersPreviewCard
+            members={members}
+            isOwner={isOwner}
+            onOpenMembers={onOpenMembers}
+            wide
+          />
+        </>
+      ) : (
+      /* Two columns in every other phase: the season on the left, people and
+          club status on the right, so the page uses the whole width. */
       <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:items-start lg:gap-8">
 
         <div className="space-y-6">
-
-          {/* After a finished season the next step comes first. */}
-          {season?.status === "FINISHED" && (
-            <NextSeasonCard
-              clubId={club.id}
-              isOwner={isOwner}
-              seasonTitle={season.title}
-            />
-          )}
 
           {season?.anime && (
             <AnimeCard
@@ -460,7 +496,6 @@ const canTrackProgress =
             participantCount={phaseProgress.participantCount}
             isSkipped={currentUserSkipped}
             challenge={challenge}
-            reviewSummary={reviewSummary}
             interestVote={interestVote}
             progress={progress}
             voteScore={voteScore}
@@ -519,6 +554,7 @@ const canTrackProgress =
           />
         </div>
       </div>
+      )}
 
     </div>
   )

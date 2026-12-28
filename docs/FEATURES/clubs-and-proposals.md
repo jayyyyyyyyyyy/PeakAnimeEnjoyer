@@ -44,7 +44,8 @@ Roles: `OWNER` drives every season transition; `MEMBER` participates
 Each member proposes exactly **one** anime for the season.
 
 - **Search** — the proposal form (`components/season/anime-proposal-form.tsx`)
-  queries the **AniList GraphQL API** with retry/backoff.
+  queries the **AniList GraphQL API** with retry/backoff, by English, romaji or
+  short title. Results show format, year, episodes and airing status.
 - **Persist** — the chosen anime is stored via `anime.ts::findOrCreateAnime`
   (deduplicated by `mal_id`, race-safe on concurrent inserts).
 - **Submit** — `proposal.ts::submitProposal` enforces one proposal per member

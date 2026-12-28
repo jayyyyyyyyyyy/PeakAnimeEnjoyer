@@ -16,9 +16,15 @@ interface LoginExperienceProps {
   posters: string[]
   /** Same-site path to open after login, already checked by the page. */
   redirectTo?: string
+  /** Opened from "Create account": sign up is the main button. */
+  signupFirst?: boolean
 }
 
-export function LoginExperience({ posters, redirectTo = "/my-clubs" }: LoginExperienceProps) {
+export function LoginExperience({
+  posters,
+  redirectTo = "/my-clubs",
+  signupFirst = false,
+}: LoginExperienceProps) {
   const supabase = createClient()
 
   const router = useRouter()
@@ -76,6 +82,7 @@ async function handleLogin() {
       hero={<Hero />}
     >
       <LoginForm
+        signupFirst={signupFirst}
         email={email}
         password={password}
         setEmail={setEmail}

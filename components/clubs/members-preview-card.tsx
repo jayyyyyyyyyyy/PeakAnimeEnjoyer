@@ -3,6 +3,7 @@
 import { ArrowRight, Users } from "lucide-react"
 
 import { getInitials } from "@/lib/home/club-overview.mjs"
+import { cn } from "@/lib/utils"
 import type { ClubMember } from "@/lib/types/club"
 
 const MAX_AVATARS = 6
@@ -11,15 +12,22 @@ interface MembersPreviewCardProps {
   members: ClubMember[]
   isOwner: boolean
   onOpenMembers: () => void
+  /** One row on larger screens, for a full-width slot. */
+  wide?: boolean
 }
 
 /** Compact summary on the club home; the full list is in the Members tab. */
-export function MembersPreviewCard({ members, isOwner, onOpenMembers }: MembersPreviewCardProps) {
+export function MembersPreviewCard({ members, isOwner, onOpenMembers, wide = false }: MembersPreviewCardProps) {
   const shown = members.slice(0, MAX_AVATARS)
   const extra = members.length - shown.length
 
   return (
-    <section className="rounded-2xl border border-pink-500/15 bg-white/[0.04] p-5 backdrop-blur-xl">
+    <section
+      className={cn(
+        "rounded-2xl border border-pink-500/15 bg-white/[0.04] p-5 backdrop-blur-xl",
+        wide && "sm:flex sm:items-center sm:gap-6"
+      )}
+    >
       <div className="flex items-center justify-between gap-3">
         <h2 className="flex items-center gap-2 text-base font-semibold text-white">
           <Users className="h-4 w-4 text-pink-300" /> Members
@@ -27,7 +35,7 @@ export function MembersPreviewCard({ members, isOwner, onOpenMembers }: MembersP
         </h2>
       </div>
 
-      <ul className="mt-4 flex -space-x-2" aria-label="Club members">
+      <ul className={cn("mt-4 flex -space-x-2", wide && "sm:mt-0")} aria-label="Club members">
         {shown.map((member) => {
           const name = member.profiles?.username ?? "Member"
           return (
@@ -50,7 +58,10 @@ export function MembersPreviewCard({ members, isOwner, onOpenMembers }: MembersP
       <button
         type="button"
         onClick={onOpenMembers}
-        className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-pink-300 hover:text-pink-200"
+        className={cn(
+          "mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-pink-300 hover:text-pink-200",
+          wide && "sm:ml-auto sm:mt-0"
+        )}
       >
         {isOwner ? "Invite and manage" : "View members"}
         <ArrowRight className="h-4 w-4" />
