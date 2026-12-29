@@ -48,8 +48,9 @@ runCli(["db", "reset", "--local", "--yes"])
 const status = JSON.parse(runCli(["status", "--output-format", "json"], { capture: true }))
 const apiUrl = status.env?.API_URL
 const anonKey = status.env?.ANON_KEY
+const serviceRoleKey = status.env?.SERVICE_ROLE_KEY
 const stackId = status.identity?.id
-assert.ok(apiUrl && anonKey && stackId, "Supabase local status is missing API credentials")
+assert.ok(apiUrl && anonKey && serviceRoleKey && stackId, "Supabase local status is missing API credentials")
 
 const databaseContainer = run("docker", [
   "ps",
@@ -71,12 +72,13 @@ run(
 
 run(
   process.execPath,
-  ["--test", "TEST/auth-season.integration.mjs"],
+  ["--test", "TEST/auth-season.integration.mjs", "TEST/auth-links.integration.mjs"],
   {
     env: {
       ...cliEnv,
       TEST_SUPABASE_URL: apiUrl,
       TEST_SUPABASE_ANON_KEY: anonKey,
+      TEST_SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey,
     },
   }
 )

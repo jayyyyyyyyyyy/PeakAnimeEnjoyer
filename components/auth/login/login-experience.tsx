@@ -1,97 +1,190 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 
+import {
+  buildConfirmUrl,
+  getAuthErrorMessage,
+  getEmailProblem,
+  getNewPasswordProblem,
+} from "@/lib/auth/rules.mjs"
 import { createClient } from "@/lib/supabase/client"
 
-import { AuthLayout } from "../shared/auth-layout"
-import { Background } from "../shared/background"
-
-import { Hero } from "./hero"
-import { LoginForm } from "./login-form"
-
-import { useRouter } from "next/navigation"
+import type { AuthNotice } from "../shared/auth-fields"
+import { NoticeBox } from "../shared/auth-fields"
+import { AuthShell } from "../shared/auth-shell"
+import { LoginForm, type AuthMode } from "./login-form"
 
 interface LoginExperienceProps {
   posters: string[]
   /** Same-site path to open after login, already checked by the page. */
   redirectTo?: string
-  /** Opened from "Create account": sign up is the main button. */
+  /** Opened from "Create account". */
   signupFirst?: boolean
+  /** Arrived from an email link that did not work. */
+  linkFailed?: boolean
+}
+
+const LINK_FAILED: AuthNotice = {
+  tone: "error",
+  text: "This link has expired or was already used. Try logging in: if your email still needs confirming, you can ask for a new link.",
 }
 
 export function LoginExperience({
   posters,
   redirectTo = "/my-clubs",
   signupFirst = false,
+  linkFailed = false,
 }: LoginExperienceProps) {
   const supabase = createClient()
-
   const router = useRouter()
-  
+
+  const [mode, setMode] = useState<AuthMode>(signupFirst ? "signup" : "login")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [pending, setPending] = useState(false)
+  const [notice, setNotice] = useState<AuthNotice | null>(linkFailed ? LINK_FAILED : null)
+  const [needsConfirmation, setNeedsConfirmation] = useState(false)
+  const [emailSentTo, setEmailSentTo] = useState<string | null>(null)
 
-  const [loginLoading, setLoginLoading] = useState(false)
-  const [signupLoading, setSignupLoading] = useState(false)
+  const address = email.trim()
 
-async function handleLogin() {
-  try {
-    setLoginLoading(true)
+  function showError(text: string) {
+    setNotice({ tone: "error", text })
+  }
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    })
+  function openApp() {
+    router.push(redirectTo)
+    router.refresh()
+  }
 
+  async function handleLogin() {
+    const { error } = await supabase.auth.signInWithPassword({ email: address, password })
     if (error) {
-      alert(error.message)
+      setNeedsConfirmation(error.code === "email_not_confirmed")
+      showError(getAuthErrorMessage(error))
+      return
+    }
+    openApp()
+  }
+
+  async function handleSignup() {
+    const { data, error } = await supabase.auth.signUp({
+      email: address,
+      password,
+      options: { emailRedirectTo: buildConfirmUrl(window.location.origin, redirectTo) },
+    })
+    if (error) {
+      showError(getAuthErrorMessage(error))
+      return
+    }
+    // No session means the email must be confirmed first. The answer is the
+    // same for an address already registered, so it reveals nothing.
+    if (data.session) openApp()
+    else setEmailSentTo(address)
+  }
+
+  async function handleSubmit() {
+    const problem =
+      getEmailProblem(address) ??
+      (mode === "signup"
+        ? getNewPasswordProblem(password)
+        : password
+          ? null
+          : "Enter your password.")
+    setNeedsConfirmation(false)
+    if (problem) {
+      showError(problem)
       return
     }
 
-    router.push(redirectTo)
-    router.refresh()
-  } finally {
-    setLoginLoading(false)
-  }
-}
-
-  async function handleSignup() {
+    setNotice(null)
+    setPending(true)
     try {
-      setSignupLoading(true)
-
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-      })
-
-      if (error) {
-        alert(error.message)
-        return
-      }
-
-      alert("Registration completed!")
+      await (mode === "signup" ? handleSignup() : handleLogin())
     } finally {
-      setSignupLoading(false)
+      setPending(false)
     }
   }
 
+  async function handleResend() {
+    setPending(true)
+    try {
+      const { error } = await supabase.auth.resend({
+        type: "signup",
+        email: address,
+        options: { emailRedirectTo: buildConfirmUrl(window.location.origin, redirectTo) },
+      })
+      setNotice(
+        error
+          ? { tone: "error", text: getAuthErrorMessage(error) }
+          : { tone: "success", text: "Email sent. Check your inbox and spam folder." }
+      )
+    } finally {
+      setPending(false)
+    }
+  }
+
+  function changeMode(nextMode: AuthMode) {
+    setMode(nextMode)
+    setNotice(null)
+    setNeedsConfirmation(false)
+    setEmailSentTo(null)
+  }
+
+  if (emailSentTo) {
+    return (
+      <AuthShell
+        posters={posters}
+        title="Check your email"
+        description={
+          <>
+            Open the link we sent to{" "}
+            <span className="break-all font-medium text-white">{emailSentTo}</span> to finish
+            creating your account. If you already have one, just log in.
+          </>
+        }
+      >
+        <div className="space-y-5 text-center">
+          <NoticeBox notice={notice} />
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={pending}
+            className="text-base font-semibold text-pink-400 transition-colors hover:text-pink-300 disabled:opacity-60"
+          >
+            Send it again
+          </button>
+          <button
+            type="button"
+            onClick={() => changeMode("login")}
+            className="block w-full text-base text-zinc-400 transition-colors hover:text-white"
+          >
+            Back to login
+          </button>
+        </div>
+      </AuthShell>
+    )
+  }
+
   return (
-    <AuthLayout
-      background={<Background posters={posters} />}
-      hero={<Hero />}
+    <AuthShell
+      posters={posters}
+      title={mode === "signup" ? "Create your account" : "Log in to your clubs"}
     >
       <LoginForm
-        signupFirst={signupFirst}
+        mode={mode}
         email={email}
         password={password}
         setEmail={setEmail}
         setPassword={setPassword}
-        loginLoading={loginLoading}
-        signupLoading={signupLoading}
-        onLogin={handleLogin}
-        onSignup={handleSignup}
+        pending={pending}
+        notice={notice}
+        onResend={needsConfirmation ? handleResend : undefined}
+        onSubmit={handleSubmit}
+        onModeChange={changeMode}
       />
-    </AuthLayout>
+    </AuthShell>
   )
 }
