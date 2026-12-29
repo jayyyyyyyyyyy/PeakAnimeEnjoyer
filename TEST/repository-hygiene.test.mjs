@@ -50,8 +50,8 @@ describe("repository hygiene", () => {
     const read = (path) => readFile(new URL(path, import.meta.url), "utf8")
     assert.match(await read("../app/page.tsx"), /href="\/login\?mode=signup"[^>]*>\s*Create account/)
     assert.match(await read("../app/login/page.tsx"), /signupFirst=\{params\.mode === "signup"\}/)
-    const form = await read("../components/auth/login/login-form.tsx")
-    assert.match(form, /signupFirst \? signupButton : loginButton[\s\S]*signupFirst \? loginButton : signupButton/)
+    const experience = await read("../components/auth/login/login-experience.tsx")
+    assert.match(experience, /useState<AuthMode>\(signupFirst \? "signup" : "login"\)/)
   })
 
   it("sends signed-in users from the landing page to My Clubs", async () => {

@@ -1,13 +1,20 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { InstallListener } from '@/components/pwa/install-listener'
 import './globals.css'
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: 'Anime Club',
+  title: 'PeakAnimeEnjoyer',
+  applicationName: 'PeakAnimeEnjoyer',
+  appleWebApp: {
+    capable: true,
+    title: 'PeakAnime',
+    statusBarStyle: 'black',
+  },
   description: 'Your private anime guild app - Track seasons, compete with friends, and celebrate your anime journey together!',
   generator: 'v0.app',
   icons: {
@@ -30,7 +37,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#0F172A',
+  themeColor: '#090B14',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 1,
@@ -46,6 +53,7 @@ export default function RootLayout({
     <html lang="en" className="dark bg-background">
       <body className={`${geist.variable} ${geistMono.variable} font-sans antialiased bg-[#0F172A] text-white`}>
         {children}
+        <InstallListener />
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

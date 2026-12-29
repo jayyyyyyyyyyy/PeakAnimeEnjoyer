@@ -61,10 +61,6 @@ These are candidate directions, not commitments — grouped by theme. Pick the
 ones that most reinforce the "watch together" philosophy.
 
 ### Home & settings
-- **Club placeholder covers:** generate our own illustrated placeholder images
-  for club cards on `/my-clubs`, shown when the club has no current anime
-  cover (today a plain gradient with a sparkle icon in
-  `components/clubs/club-card.tsx`).
 - **Settings page content:** `/settings` exists (account username and email,
   reachable from the account menu); decide which settings it should offer.
 
@@ -99,7 +95,8 @@ ones that most reinforce the "watch together" philosophy.
 
 ### Notifications & presence
 - Persistent notification centre with read/unread state.
-- Push, email and Discord integrations.
+- Web push (the app is installable; it still needs a service worker, saved
+  device subscriptions and a public HTTPS address), email and Discord.
 - Deadline reminders driven by `seasons.deadline`.
 
 ### Product & scale

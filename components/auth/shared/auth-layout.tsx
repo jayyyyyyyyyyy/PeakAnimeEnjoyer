@@ -54,7 +54,8 @@ export function AuthLayout({
           items-center
           justify-center
           gap-20
-          px-10
+          px-4
+          sm:px-10
           py-20
         "
       >
