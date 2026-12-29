@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2 } from "lucide-react"
 import { getSeasonDetail } from "@/app/actions/season-history"
 import { ReviewCategoryBars } from "@/components/review/review-category-bars"
 import type { ReviewAverages } from "@/lib/types/club"
+import { formatSeasonDateRange } from "@/lib/season/season-dates.mjs"
 
 interface SeasonHistoryDetailProps {
   seasonId: string
@@ -62,7 +63,7 @@ export function SeasonHistoryDetail({
   const averages = data?.averages
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 pb-28 pt-6 lg:pb-10 lg:pt-8">
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-sm text-zinc-400 transition-colors hover:text-white"
@@ -85,9 +86,15 @@ export function SeasonHistoryDetail({
           <div className="rounded-3xl border border-pink-500/15 bg-gradient-to-b from-white/[0.06] to-white/[0.02] backdrop-blur-2xl p-6 shadow-[0_0_40px_rgba(236,72,153,.06)]">
             <p className="text-xs text-white/50">Season Results</p>
 
-            <h2 className="mt-1 text-2xl font-black text-white">
+            <h2 className="mt-1 break-words text-2xl font-black text-white">
               {data.season.anime?.title ?? data.season.title}
             </h2>
+            <p className="mt-1 text-sm text-white/60">
+              {data.season.title}
+              {formatSeasonDateRange(data.season.created_at, data.season.finished_at)
+                ? ` · ${formatSeasonDateRange(data.season.created_at, data.season.finished_at)}`
+                : ""}
+            </p>
 
             {averages && (
               <>
@@ -128,7 +135,7 @@ export function SeasonHistoryDetail({
                 </div>
 
                 {review.review && (
-                  <p className="mt-3 text-sm leading-6 text-white/70">
+                  <p className="mt-3 whitespace-pre-line break-words text-sm leading-6 text-white/70">
                     {review.review}
                   </p>
                 )}

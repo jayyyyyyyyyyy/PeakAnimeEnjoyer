@@ -29,9 +29,22 @@ begin
   update public.seasons set status = 'CHALLENGE' where id = v_season_id;
   update public.seasons set status = 'INTEREST_VOTING' where id = v_season_id;
   update public.seasons set status = 'ACTIVE' where id = v_season_id;
+  -- finished_at cannot be forged before the end.
+  update public.seasons set finished_at = '2000-01-01' where id = v_season_id;
+  if (select finished_at from public.seasons where id = v_season_id) is not null then
+    raise exception 'Expected finished_at to stay empty before FINISHED';
+  end if;
   update public.seasons set status = 'REVIEW' where id = v_season_id;
   update public.seasons set status = 'FINISHED' where id = v_season_id;
   update public.seasons set status = 'FINISHED' where id = v_season_id;
+  if (select finished_at from public.seasons where id = v_season_id) is null then
+    raise exception 'Expected finished_at to be set when the season finishes';
+  end if;
+  -- ...nor rewritten afterwards.
+  update public.seasons set finished_at = '2000-01-01' where id = v_season_id;
+  if (select finished_at from public.seasons where id = v_season_id) < now() - interval '1 hour' then
+    raise exception 'Expected finished_at to ignore client values';
+  end if;
 
   insert into public.seasons (title, club_id, created_by, status)
   values ('Rejected jump', v_club_id, v_user_id, 'PROPOSAL')

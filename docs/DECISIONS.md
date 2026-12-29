@@ -100,6 +100,16 @@ have read-only access to `anime`.
 browser input, so anyone could store a wrong title or episode count for
 everyone, through the app or directly through the API.
 
+### Members can be removed or leave; the owner stays — 2026-12-23
+The owner removes members and members leave through RPCs that run in one
+transaction: proposals are withdrawn only before the anime is chosen, the
+challenge winner is protected, and other season data is kept. The owner
+cannot leave until ownership transfer exists. Invite codes rotate only through
+`regenerate_club_invite_code`.
+**Reason:** clubs had no way to drop an inactive member or a leaked code, and
+deleting rows from the browser would have left phase counts and the chosen
+anime inconsistent.
+
 ---
 
 ## Database baseline and deployment

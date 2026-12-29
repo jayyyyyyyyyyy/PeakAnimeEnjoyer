@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { getPhaseProgress } from "@/lib/data/participation"
 import { isPhaseComplete } from "@/lib/season/participation.mjs"
+import { validateSeasonConfig } from "@/lib/season/season-config.mjs"
 
 export async function startChallenge(
   seasonId: string
@@ -266,35 +267,47 @@ export async function startSeason(
 
   return data
 }
-export async function configureSeason(seasonId: string, input: { title?: string; minimumEpisodes: number; durationDays: number }) {
+export type ConfigureSeasonResult =
+  | { ok: true; status: string }
+  | { ok: false; error: string }
+
+// Returns its error instead of throwing it: Next.js hides thrown
+// server-action messages in production, and the form must show them.
+export async function configureSeason(
+  seasonId: string,
+  input: { title?: string; minimumEpisodes: number; durationDays: number }
+): Promise<ConfigureSeasonResult> {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) throw new Error("Unauthorized")
-  if (!Number.isInteger(input.minimumEpisodes) || input.minimumEpisodes < 1) throw new Error("Season goal must be at least 1 episode")
-  if (!Number.isInteger(input.durationDays) || input.durationDays < 1) throw new Error("Season duration must be at least 1 day")
+  if (!user) return { ok: false, error: "Please sign in again." }
 
-  const { data: season } = await supabase.from("seasons").select("id, club_id, status, selected_anime_id").eq("id", seasonId).single()
-  if (!season || season.status !== "CHALLENGE") throw new Error("Season is not ready to be configured")
-  if (!season.selected_anime_id) throw new Error("No anime selected for this season yet")
+  const { data: season } = await supabase.from("seasons").select("id, club_id, status, selected_anime_id").eq("id", seasonId).maybeSingle()
+  if (!season || season.status !== "CHALLENGE") return { ok: false, error: "Season is not ready to be configured" }
+  if (!season.selected_anime_id) return { ok: false, error: "No anime selected for this season yet" }
 
-  const { data: anime } = await supabase.from("anime").select("episodes").eq("id", season.selected_anime_id).single()
-  if (anime?.episodes != null && input.minimumEpisodes > anime.episodes) {
-    throw new Error(`Season goal cannot exceed this anime's ${anime.episodes} episodes`)
-  }
+  const { data: membership } = await supabase.from("club_members").select("role").eq("club_id", season.club_id).eq("user_id", user.id).maybeSingle()
+  if (membership?.role !== "OWNER") return { ok: false, error: "Only the owner can configure the season" }
 
-  const { data: membership } = await supabase.from("club_members").select("role").eq("club_id", season.club_id).eq("user_id", user.id).single()
-  if (membership?.role !== "OWNER") throw new Error("Only the owner can configure the season")
+  const { data: anime } = await supabase.from("anime").select("episodes").eq("id", season.selected_anime_id).maybeSingle()
+  const checked = validateSeasonConfig({
+    title: input.title,
+    minimumEpisodes: input.minimumEpisodes,
+    durationDays: input.durationDays,
+    animeEpisodes: anime?.episodes ?? null,
+  })
+  if (!checked.ok) return checked
 
   const { data: challenge } = await supabase.from("season_challenges").select("id").eq("season_id", seasonId).maybeSingle()
-  if (!challenge) throw new Error("Select a winner before configuring the season")
+  if (!challenge) return { ok: false, error: "Select a winner before configuring the season" }
 
+  const { title, minimumEpisodes, durationDays } = checked.value
   const { data, error } = await supabase.from("seasons").update({
-    ...(input.title?.trim() ? { title: input.title.trim() } : {}),
-    minimum_episodes: input.minimumEpisodes,
-    deadline: new Date(Date.now() + input.durationDays * 86400000).toISOString(),
+    ...(title ? { title } : {}),
+    minimum_episodes: minimumEpisodes,
+    deadline: new Date(Date.now() + durationDays * 86400000).toISOString(),
     status: "INTEREST_VOTING",
   }).eq("id", seasonId).select("id, status").single()
 
-  if (error || !data) throw new Error("Failed to configure the season")
-  return data
+  if (error || !data) return { ok: false, error: "Failed to configure the season" }
+  return { ok: true, status: data.status }
 }

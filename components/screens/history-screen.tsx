@@ -5,10 +5,12 @@ import { Loader2 } from "lucide-react"
 
 import { getSeasonHistory } from "@/app/actions/season-history"
 import { SeasonHistoryDetail } from "@/components/history/season-history-detail"
+import { formatSeasonDateRange } from "@/lib/season/season-dates.mjs"
 
 interface HistorySeason {
   id: string
   title: string
+  startedAt: string | null
   finishedAt: string | null
   anime: { id: string; title: string; image_url: string | null } | null
   overall: number | null
@@ -60,7 +62,9 @@ export function HistoryScreen({ clubId }: HistoryScreenProps) {
   }
 
   return (
-    <div className="space-y-6">
+    // Side padding and room for the fixed bottom bar on phones: the last
+    // season used to stay hidden behind it.
+    <div className="space-y-6 px-4 pb-28 pt-6 lg:pb-10 lg:pt-8">
       <h1 className="text-2xl font-black text-white">Season History</h1>
 
       {isLoading && (
@@ -104,7 +108,10 @@ export function HistoryScreen({ clubId }: HistoryScreenProps) {
               <p className="truncate font-semibold text-white">
                 {season.anime?.title ?? season.title}
               </p>
+              <p className="truncate text-xs text-white/60">{season.title}</p>
               <p className="text-xs text-zinc-500">
+                {formatSeasonDateRange(season.startedAt, season.finishedAt) ?? "Dates unknown"}
+                {" · "}
                 {season.reviewCount} reviews
               </p>
             </div>

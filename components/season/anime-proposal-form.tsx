@@ -6,89 +6,24 @@ import { Loader2, Search } from "lucide-react"
 
 import { findOrCreateAnime } from "@/app/actions/anime"
 import { submitProposal } from "@/app/actions/proposal"
-
-interface AnimeResult {
-  mal_id: number | null
-  title: string
-  imageUrl: string | null
-  episodes: number | null
-  year: number | null
-  genres: string[]
-  synopsis: string | null
-}
+import { ANILIST_SEARCH_QUERY, mapSearchResult } from "@/lib/anime/search.mjs"
+import type {
+  AniListSearchMedia,
+  AnimeSearchResult,
+} from "@/lib/anime/search.mjs"
 
 interface AnimeProposalFormProps {
   seasonId: string
 }
 
-interface AniListMedia {
-  idMal: number | null
-  title?: { english: string | null; romaji: string | null } | null
-  coverImage?: { large: string | null } | null
-  episodes: number | null
-  seasonYear: number | null
-  genres: string[] | null
-  description: string | null
-}
-
 interface AniListSearchResponse {
   data?: {
-    Page?: { media?: AniListMedia[] | null } | null
+    Page?: { media?: AniListSearchMedia[] | null } | null
   } | null
 }
 
-const ANILIST_QUERY = `
-  query ($search: String, $perPage: Int) {
-    Page(perPage: $perPage) {
-      media(search: $search, type: ANIME, sort: POPULARITY_DESC) {
-        idMal
-        title {
-          english
-          romaji
-        }
-        coverImage {
-          large
-        }
-        episodes
-        seasonYear
-        genres
-        description(asHtml: false)
-      }
-    }
-  }
-`
-
-function stripHtml(value: string | null): string | null {
-  if (!value) return null
-  return value.replace(/<[^>]*>/g, "").trim()
-}
-
-function mapAniListResult(raw: AniListMedia): AnimeResult {
-  return {
-    mal_id: raw.idMal ?? null,
-    title: raw.title?.english || raw.title?.romaji || "Untitled",
-    imageUrl: raw.coverImage?.large ?? null,
-    episodes: raw.episodes ?? null,
-    year: raw.seasonYear ?? null,
-    genres: raw.genres ?? [],
-    synopsis: stripHtml(raw.description),
-  }
-}
-
-function normalizeSearchValue(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]/g, "")
-}
-
-function matchesSearchQuery(anime: AnimeResult, query: string): boolean {
-  return normalizeSearchValue(anime.title).includes(
-    normalizeSearchValue(query)
-  )
-}
-
+const SEARCH_UNAVAILABLE =
+  "The anime database is temporarily unavailable. Try again in a moment."
 
 async function fetchWithRetry(
   url: string,
@@ -121,7 +56,7 @@ async function fetchWithRetry(
     }
   }
 
-  throw new Error("AniList API unavailable")
+  throw new Error(SEARCH_UNAVAILABLE)
 }
 
 export function AnimeProposalForm({
@@ -130,7 +65,9 @@ export function AnimeProposalForm({
   const router = useRouter()
 
   const [query, setQuery] = useState("")
-  const [results, setResults] = useState<AnimeResult[]>([])
+  const [results, setResults] = useState<AnimeSearchResult[]>([])
+  // Last search that completed, to tell "no results" from "not searched yet".
+  const [searchedTerm, setSearchedTerm] = useState<string | null>(null)
   const [isSearching, setIsSearching] = useState(false)
   const [searchError, setSearchError] = useState<string | null>(null)
 
@@ -162,7 +99,7 @@ export function AnimeProposalForm({
               Accept: "application/json",
             },
             body: JSON.stringify({
-              query: ANILIST_QUERY,
+              query: ANILIST_SEARCH_QUERY,
               variables: {
                 search: searchTerm,
                 perPage: 25,
@@ -171,26 +108,28 @@ export function AnimeProposalForm({
           }
         )
 
+        if (response.status === 429) {
+          throw new Error("Too many searches right now. Wait a minute and try again.")
+        }
+
         if (!response.ok) {
-          throw new Error("Search failed")
+          throw new Error(SEARCH_UNAVAILABLE)
         }
 
         const json = (await response.json()) as AniListSearchResponse
         const media = json.data?.Page?.media ?? []
 
         if (requestId === searchRequestRef.current) {
-          setResults(
-            media.map(mapAniListResult).filter((anime) =>
-              matchesSearchQuery(anime, searchTerm)
-            )
-          )
+          setResults(media.map(mapSearchResult))
+          setSearchedTerm(searchTerm)
         }
-      } catch {
+      } catch (error) {
         if (requestId === searchRequestRef.current) {
           setSearchError(
-            "The anime database is temporarily unavailable. Try again in a moment."
+            error instanceof Error ? error.message : SEARCH_UNAVAILABLE
           )
           setResults([])
+          setSearchedTerm(null)
         }
       } finally {
         if (requestId === searchRequestRef.current) {
@@ -209,13 +148,14 @@ export function AnimeProposalForm({
 
     if (value.trim().length < 2) {
       setResults([])
+      setSearchedTerm(null)
       setIsSearching(false)
       setSearchError(null)
     }
   }
 
-  async function handlePropose(anime: AnimeResult) {
-    if (!anime.mal_id) {
+  async function handlePropose(anime: AnimeSearchResult) {
+    if (!anime.malId) {
       setSubmitError(
         "This title can't be proposed yet (missing MyAnimeList reference)."
       )
@@ -223,11 +163,11 @@ export function AnimeProposalForm({
     }
 
     setSubmitError(null)
-    setSubmittingId(anime.mal_id)
+    setSubmittingId(anime.malId)
 
     try {
       // Only the id is sent: the server reads the metadata from AniList.
-      const localAnime = await findOrCreateAnime(anime.mal_id)
+      const localAnime = await findOrCreateAnime(anime.malId)
 
       await submitProposal(seasonId, localAnime.id)
 
@@ -298,11 +238,17 @@ export function AnimeProposalForm({
         <p className="mt-4 text-base text-red-400">{submitError}</p>
       )}
 
+      {!isSearching && searchedTerm === query.trim() && results.length === 0 && (
+        <p className="mt-4 text-base text-zinc-400">
+          No anime found. Check the spelling or try the Japanese title.
+        </p>
+      )}
+
       {results.length > 0 && (
         <div className="mt-4 max-h-80 space-y-2 overflow-y-auto pr-1">
-          {results.map((anime, index) => (
+          {results.map((anime) => (
             <div
-              key={anime.mal_id ?? `no-mal-${index}`}
+              key={anime.id}
               className="
                 flex
                 items-center
@@ -337,18 +283,21 @@ export function AnimeProposalForm({
                 <p className="truncate text-base font-medium text-white">
                   {anime.title}
                 </p>
-                <p className="text-base text-zinc-500">
-                  {anime.year ?? "—"} · {anime.episodes ?? "?"} eps
-                </p>
+                {anime.alternativeTitle && (
+                  <p className="truncate text-sm text-zinc-400">
+                    {anime.alternativeTitle}
+                  </p>
+                )}
+                <p className="text-sm text-zinc-500">{anime.details}</p>
               </div>
 
               <button
                 onClick={() => handlePropose(anime)}
                 disabled={
-                  !anime.mal_id || submittingId === anime.mal_id
+                  !anime.malId || submittingId === anime.malId
                 }
                 title={
-                  !anime.mal_id
+                  !anime.malId
                     ? "Missing MyAnimeList reference"
                     : undefined
                 }
@@ -376,7 +325,7 @@ export function AnimeProposalForm({
                   disabled:hover:scale-100
                 "
               >
-                {submittingId === anime.mal_id ? "..." : "Propose"}
+                {submittingId === anime.malId ? "..." : "Propose"}
               </button>
             </div>
           ))}

@@ -21,6 +21,7 @@ export interface SeasonAnime {
   id: string
   title: string
   image_url: string | null
+  banner_url?: string | null
   episodes: number | null
 }
 
@@ -126,6 +127,8 @@ export interface SeasonParticipant {
   username: string
   role: ClubRole
   skip: SeasonMemberSkip | null
+  // Owner only: done their part in the current phase. Null when unknown.
+  completed?: boolean | null
 }
 
 export interface FinalReview {
@@ -183,12 +186,14 @@ export interface HallOfFameSeason {
   id: string
   title: string
   anime?: SeasonAnime | null
+  proposerName?: string | null
 }
 
 export interface HallOfFameEntry {
   seasonId: string
   seasonTitle: string
   animeTitle: string
+  proposerName: string | null
   imageUrl: string | null
   episodes: number | null
   reviewCount: number

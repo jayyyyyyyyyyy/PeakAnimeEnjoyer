@@ -23,6 +23,11 @@ and must never get a `NEXT_PUBLIC_` prefix or be committed. Set it in the
 hosting provider's environment too. Without it, proposing an anime that is not
 cached yet fails with a clear error.
 
+Optional, dev only: `DEV_ALLOWED_ORIGINS=192.168.x.y` (comma separated) lets
+other devices on the same network open `http://192.168.x.y:3000`. Next.js
+blocks dev resources for hosts other than localhost, so without it the page
+loads but its buttons do nothing. Restart `npm run dev` after changing it.
+
 ## Commands
 
 ```bash
@@ -136,5 +141,5 @@ Do not mix refactoring and features in the same PR.
   later migrations to the hosted project. See [DATABASE.md](./DATABASE.md).
 - **Package manager.** Use npm 10.9.9 and `package-lock.json` for installs and
   scripts. Do not add a second package-manager lockfile.
-- **Debug logging.** `app/page.tsx` contains `console.log` calls left in during
-  development — remove when touching that file.
+- **Debug logging.** Keep `console.log` calls with user data out of pages;
+  `app/page.tsx` was cleaned up and is covered by a test.

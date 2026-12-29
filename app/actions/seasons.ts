@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { isOpenSeasonConflict } from "@/lib/season/unique-conflicts.mjs"
+import { getDefaultSeasonTitle } from "@/lib/season/season-config.mjs"
 
 const OPEN_SEASON_MESSAGE = "A season is already active for this club"
 const DEFAULT_MINIMUM_EPISODES = 12
@@ -66,7 +67,13 @@ export async function createSeason(clubId: string) {
     )
   }
 
-  const seasonTitle = `Season ${Date.now()}`
+  // "Season N" instead of a timestamp; counted per club, as the owner.
+  const { count: seasonCount } = await supabase
+    .from("seasons")
+    .select("id", { count: "exact", head: true })
+    .eq("club_id", clubId)
+
+  const seasonTitle = getDefaultSeasonTitle(seasonCount ?? 0)
 
   const deadline = new Date(
     Date.now() + durationDays * 24 * 60 * 60 * 1000

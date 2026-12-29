@@ -2,6 +2,12 @@
 
 import type { Season } from "@/lib/types/club"
 
+// Only https images, quoted for CSS, so a stored URL cannot break the style.
+function safeImageUrl(value: string | null | undefined): string | null {
+  if (!value || !value.startsWith("https://")) return null
+  return value.replace(/["\\\n\r]/g, encodeURIComponent)
+}
+
 interface AnimeCardProps {
   season: Season
   // ACTIVE, interest vote cast and not skipped: decided by the caller.
@@ -29,28 +35,49 @@ export function AnimeCard({
       : lower
   }
 
+  const cover = safeImageUrl(season.anime.image_url)
+  const banner = safeImageUrl(season.anime.banner_url)
+
   return (
     <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#1E293B] to-[#0F172A] border border-white/10">
-      <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-transparent to-transparent z-10" />
+      {/* Header: the wide AniList banner when there is one; otherwise the
+          portrait cover, blurred as backdrop and shown whole as a poster,
+          so it is never cropped into a strip. */}
+      <div className="relative h-56 overflow-hidden sm:h-64">
+        {banner ? (
+          <div
+            className="absolute inset-0 bg-cover bg-center"
+            style={{ backgroundImage: `url("${banner}")` }}
+          />
+        ) : cover ? (
+          <div
+            className="absolute inset-0 scale-110 bg-cover bg-center opacity-60 blur-2xl"
+            style={{ backgroundImage: `url("${cover}")` }}
+          />
+        ) : (
+          <div className="absolute inset-0 bg-gradient-to-br from-pink-500/20 via-fuchsia-600/10 to-transparent" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/40 to-transparent" />
 
-      <div
-        className="h-48 bg-cover bg-center"
-        style={{
-          backgroundImage: season.anime.image_url
-            ? `url(${season.anime.image_url})`
-            : "url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=800&auto=format&fit=crop&q=60')",
-        }}
-      />
+        <div className="absolute inset-x-0 bottom-0 flex items-end gap-4 p-4 sm:p-5">
+          {cover ? (
+            <div
+              role="img"
+              aria-label={season.anime.title}
+              className="aspect-[2/3] w-24 shrink-0 rounded-xl border border-white/15 bg-cover bg-center shadow-2xl sm:w-28"
+              style={{ backgroundImage: `url("${cover}")` }}
+            />
+          ) : null}
+          <div className="min-w-0 pb-1">
+            <p className="text-sm text-white/60">Selected Anime</p>
+            <h2 className="mt-1 line-clamp-2 text-2xl font-bold text-white sm:text-3xl">
+              {season.anime.title}
+            </h2>
+          </div>
+        </div>
+      </div>
 
-      <div className="relative z-20 p-4 -mt-16">
-        <h2 className="text-2xl font-bold text-white mb-1">
-          {season.anime.title}
-        </h2>
-
-        <p className="text-base text-white/60 mb-4">
-          Selected Anime
-        </p>
-
+      <div className="relative p-4 sm:p-5">
         <div className="rounded-2xl border border-pink-500/15 bg-white/[0.04] backdrop-blur-xl p-4">
           <div className="flex items-center justify-between">
             <div>

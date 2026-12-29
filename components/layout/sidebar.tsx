@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Home, Tv, Trophy, User, Plus, History } from "lucide-react"
+import { Home, Users, Trophy, User, LayoutGrid, History } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { LogoutButton } from "@/components/auth/logout-button"
 
@@ -21,7 +21,7 @@ interface SidebarProps {
 
 const NAV_TABS = [
   { id: "home", icon: Home, label: "Home" },
-  { id: "season", icon: Tv, label: "Season" },
+  { id: "members", icon: Users, label: "Members" },
   { id: "hall", icon: Trophy, label: "Hall of Fame" },
   { id: "history", icon: History, label: "History" },
   { id: "profile", icon: User, label: "Profile" },
@@ -54,7 +54,7 @@ export function Sidebar({
 
         {/* Club switcher */}
         <div className="flex flex-col items-center gap-3 border-b border-white/5 px-4 py-5">
-          <div className="flex max-h-[260px] w-full flex-col items-center gap-2 overflow-y-auto">
+          <div className="flex max-h-[260px] w-full flex-col items-center gap-3 overflow-y-auto p-1.5">
             {userClubs.map((club) => {
               const isCurrent = club.slug === currentClubSlug
 
@@ -63,10 +63,12 @@ export function Sidebar({
                   key={club.id}
                   href={`/club/${club.slug}`}
                   title={club.name}
+                  aria-label={club.name}
+                  aria-current={isCurrent ? "page" : undefined}
                   className={cn(
                     "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white transition-all duration-300",
                     isCurrent
-                      ? "bg-gradient-to-br from-pink-500 to-fuchsia-500 ring-2 ring-pink-400/50 ring-offset-2 ring-offset-[#090B14]"
+                      ? "bg-gradient-to-br from-pink-500 to-fuchsia-500 shadow-[0_0_0_3px_#090B14,0_0_0_5px_rgba(244,114,182,.55)]"
                       : "bg-white/[0.06] hover:rounded-xl hover:bg-white/[0.1]"
                   )}
                 >
@@ -79,6 +81,7 @@ export function Sidebar({
           <Link
             href="/my-clubs"
             title="All clubs"
+            aria-label="All clubs"
             className="
               flex
               h-11
@@ -89,8 +92,8 @@ export function Sidebar({
               rounded-2xl
 
               border
-              border-dashed
-              border-white/15
+              border-white/10
+              bg-white/[0.03]
 
               text-zinc-400
 
@@ -102,7 +105,7 @@ export function Sidebar({
               hover:text-pink-300
             "
           >
-            <Plus className="h-5 w-5" />
+            <LayoutGrid className="h-5 w-5" />
           </Link>
         </div>
 
@@ -132,12 +135,6 @@ export function Sidebar({
 
         <div className="border-t border-white/5 px-4 py-4">
           <LogoutButton className="w-full" />
-        </div>
-
-        <div className="border-t border-white/5 px-4 py-4">
-          <p className="text-center text-xs text-zinc-600">
-            PeakAnimeEnjoyer
-          </p>
         </div>
 
       </div>

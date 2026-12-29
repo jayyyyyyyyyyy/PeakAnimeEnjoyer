@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { UserX } from "lucide-react"
+import { CheckCircle2, Clock, UserX } from "lucide-react"
 
 import {
   clearSeasonMemberSkip,
@@ -13,6 +13,10 @@ import type {
   SeasonStatus,
   SkipScope,
 } from "@/lib/types/club"
+import {
+  getPhaseCompletionLabel,
+  getPhaseCompletionSummary,
+} from "@/lib/season/phase-completion.mjs"
 
 interface ParticipantSkipCardProps {
   seasonId: string
@@ -37,6 +41,7 @@ export function ParticipantSkipCard({
   // Nobody takes part individually in the challenge, so only a
   // rest-of-season skip makes sense there.
   const canSkipPhase = status !== "CHALLENGE"
+  const summary = getPhaseCompletionSummary(status, participants)
 
   async function run(userId: string, action: () => Promise<unknown>) {
     setError(null)
@@ -61,6 +66,11 @@ export function ParticipantSkipCard({
       <div className="mb-1 flex items-center gap-2">
         <UserX className="h-4 w-4 text-pink-400" />
         <p className="text-base text-white/50">Participants</p>
+        {summary ? (
+          <span className="ml-auto rounded-full bg-white/[0.06] px-2.5 py-0.5 text-xs font-semibold text-white/70">
+            {summary}
+          </span>
+        ) : null}
       </div>
 
       <p className="mb-4 text-sm text-white/50">
@@ -71,6 +81,7 @@ export function ParticipantSkipCard({
       <div className="space-y-2">
         {participants.map((participant) => {
           const isPending = pendingUserId === participant.user_id
+          const completionLabel = getPhaseCompletionLabel(status, participant.completed)
 
           return (
             <div
@@ -79,8 +90,24 @@ export function ParticipantSkipCard({
             >
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-base font-medium text-white">
+                  <p className="flex flex-wrap items-center gap-2 text-base font-medium text-white">
                     {participant.username}
+                    {!participant.skip && completionLabel ? (
+                      <span
+                        className={
+                          participant.completed
+                            ? "inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-semibold text-emerald-300"
+                            : "inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-300"
+                        }
+                      >
+                        {participant.completed ? (
+                          <CheckCircle2 className="h-3 w-3" />
+                        ) : (
+                          <Clock className="h-3 w-3" />
+                        )}
+                        {completionLabel}
+                      </span>
+                    ) : null}
                   </p>
                   <p
                     className={

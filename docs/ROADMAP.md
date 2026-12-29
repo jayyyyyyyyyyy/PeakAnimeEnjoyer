@@ -60,6 +60,22 @@ season-history detail, and browser-level coverage of signup and club screens.
 These are candidate directions, not commitments — grouped by theme. Pick the
 ones that most reinforce the "watch together" philosophy.
 
+### Home & settings
+- **Club placeholder covers:** generate our own illustrated placeholder images
+  for club cards on `/my-clubs`, shown when the club has no current anime
+  cover (today a plain gradient with a sparkle icon in
+  `components/clubs/club-card.tsx`).
+- **Settings page content:** `/settings` exists (account username and email,
+  reachable from the account menu); decide which settings it should offer.
+
+### Owner reminders
+- **Nudge members who have not done their part:** the owner already sees, in
+  the Participants card, who has proposed / voted / reached the goal /
+  reviewed (`get_season_phase_completion`). Next: a "Remind" button (one
+  member or everyone pending) that sends a notification, e.g. "Choose your
+  anime for the new season". Needs a delivery channel (in-app inbox, email or
+  web push), a rate limit per member and phase, and a user setting to opt out.
+
 ### Achievements & recognition (planned 0.8)
 - Club-level badges: Best Reviewer, Most Generous / Most Critical Reviewer,
   Best Scout (most winning proposals).

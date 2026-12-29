@@ -6,6 +6,31 @@ async function source(path) {
   return readFile(new URL(path, import.meta.url), "utf8")
 }
 
+describe("anime cache refresh", () => {
+  it("runs after the response, for the open season only", async () => {
+    const page = await source("../app/club/[slug]/page.tsx")
+    assert.match(page, /status !== "FINISHED"[\s\S]*?after\(\(\) => refreshAnimeIfStale\(animeId\)\)/)
+    const action = await source("../app/actions/anime.ts")
+    assert.match(action, /after\(\(\) => refreshAnimeIfStale\(existing\.id\)\)/)
+  })
+
+  it("claims the row before calling AniList and respects open season goals", async () => {
+    const body = await source("../lib/data/anime-refresh.ts")
+    const code = body.slice(body.indexOf("export async function"))
+    assert.ok(code.indexOf("isAnimeStale(") < code.indexOf("claim.eq("))
+    assert.ok(code.indexOf("claim.eq(") < code.indexOf("fetchAniListAnimeByMalId("))
+    assert.match(code, /\.neq\("status", "FINISHED"\)/)
+    assert.match(code, /getAnimeUpdate\(fresh, season\?\.minimum_episodes \?\? 0\)/)
+  })
+
+  it("leaves existing rows stale and marks new ones as fresh", async () => {
+    const sql = await source("../supabase/migrations/20261228100000_anime_synced_at.sql")
+    assert.match(sql, /add column if not exists synced_at timestamptz;/)
+    assert.match(sql, /alter column synced_at set default now\(\)/)
+    assert.doesNotMatch(sql, /grant/i)
+  })
+})
+
 describe("anime cache writes", () => {
   it("removes direct insert rights for users", async () => {
     const migration = await source(
