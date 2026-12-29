@@ -1,8 +1,10 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { after } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
+import { notifyOpenSeason } from "@/lib/push/server"
 import { getMembershipErrorMessage } from "@/lib/clubs/membership.mjs"
 
 // These actions return their error instead of throwing it: Next.js hides the
@@ -60,6 +62,9 @@ export async function removeClubMember(
     return { ok: false, error: getMembershipErrorMessage(error, "Unable to remove this member.") }
   }
 
+  // Without them, the phase may be complete.
+  after(() => notifyOpenSeason(clubId, user.id))
+
   await refreshClub(supabase, clubId)
   return { ok: true }
 }
@@ -75,6 +80,8 @@ export async function leaveClub(clubId: string): Promise<MembershipActionResult>
   if (error) {
     return { ok: false, error: getMembershipErrorMessage(error, "Unable to leave the club.") }
   }
+
+  after(() => notifyOpenSeason(clubId, user.id))
 
   revalidatePath("/my-clubs")
   return { ok: true }

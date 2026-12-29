@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { getPhaseProgress } from "@/lib/data/participation"
 import { isPhaseComplete } from "@/lib/season/participation.mjs"
 
@@ -73,6 +76,8 @@ export async function revealReviews(
   ) {
     throw new Error("Failed to reveal every review.")
   }
+
+  after(() => notifySeason(season.id, user.id))
 
   return {
     success: true,

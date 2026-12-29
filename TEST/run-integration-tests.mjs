@@ -72,7 +72,7 @@ run(
 
 run(
   process.execPath,
-  ["--test", "TEST/auth-season.integration.mjs", "TEST/auth-links.integration.mjs"],
+  ["--test", "TEST/auth-season.integration.mjs", "TEST/auth-links.integration.mjs", "TEST/push.integration.mjs"],
   {
     env: {
       ...cliEnv,

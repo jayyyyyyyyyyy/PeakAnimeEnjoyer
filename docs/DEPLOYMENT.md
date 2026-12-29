@@ -2,12 +2,16 @@
 
 ## Hosting
 
-Set the three variables of `docs/DEVELOPMENT.md` in the hosting provider.
+Set the Supabase and VAPID variables of `docs/DEVELOPMENT.md` in the hosting provider.
 `SUPABASE_SERVICE_ROLE_KEY` is a secret: never give it a `NEXT_PUBLIC_` prefix.
 Apply pending migrations with `npx supabase db push` before deploying code that
 needs them.
 
 ## Supabase dashboard (Authentication)
+
+**Status (2026-12-29):** the site is online and step 1 is done. Steps 2-5 are the
+next thing to do: until then password reset emails are not reliable and signups
+are not confirmed.
 
 Do these in order. Turning on email confirmation without a working email sender
 locks new users out.

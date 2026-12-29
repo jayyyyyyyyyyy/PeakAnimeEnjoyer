@@ -198,7 +198,7 @@ describe("My Clubs page wiring", () => {
 
   it("offers a log out entry in the account menu", async () => {
     const menu = await read("../components/home/user-menu.tsx")
-    assert.match(menu, /auth\.signOut\(\)/)
+    assert.match(menu, /signOutOfDevice\(\)/)
     assert.match(menu, /Log out/)
   })
 

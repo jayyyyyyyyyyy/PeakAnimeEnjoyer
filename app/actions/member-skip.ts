@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import {
   getSkipInPhase,
   validateSkipRequest,
@@ -96,6 +99,9 @@ export async function skipSeasonMember(
   if (error) {
     throw new Error("Failed to skip the member")
   }
+
+  // Skipping the last one missing completes the phase.
+  after(() => notifySeason(season.id, user.id))
 
   return { success: true }
 }

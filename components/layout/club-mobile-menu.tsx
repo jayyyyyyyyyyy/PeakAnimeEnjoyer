@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { LayoutGrid, LogOut, Settings, User } from "lucide-react"
 
-import { createClient } from "@/lib/supabase/client"
+import { signOutOfDevice } from "@/lib/push/client"
 import { getInitials } from "@/lib/home/club-overview.mjs"
 import {
   DropdownMenu,
@@ -30,7 +30,7 @@ export function ClubMobileMenu({ username, onOpenProfile }: ClubMobileMenuProps)
   async function handleLogout() {
     setIsLoggingOut(true)
     try {
-      await createClient().auth.signOut()
+      await signOutOfDevice()
     } finally {
       window.location.assign("/login")
     }

@@ -1,10 +1,12 @@
 import { redirect } from "next/navigation"
 import { Settings, UserRound } from "lucide-react"
 
+import { getPushPublicKey } from "@/lib/push/server"
 import { createClient } from "@/lib/supabase/server"
 
 import { AppHeader } from "@/components/home/app-header"
 import { InstallAppCard } from "@/components/pwa/install-app-card"
+import { NotificationsCard } from "@/components/pwa/notifications-card"
 import { PageBackground } from "@/components/shared/page-background"
 
 export default async function SettingsPage() {
@@ -21,6 +23,8 @@ export default async function SettingsPage() {
     .select("username, avatar_url")
     .eq("id", user.id)
     .maybeSingle()
+
+  const pushPublicKey = getPushPublicKey()
 
   const username =
     (profile?.username as string | null | undefined) ??
@@ -62,6 +66,7 @@ export default async function SettingsPage() {
         </section>
 
         <InstallAppCard />
+        {pushPublicKey && <NotificationsCard publicKey={pushPublicKey} />}
 
         <p className="mt-6 text-sm text-zinc-500">
           More settings will appear here soon.

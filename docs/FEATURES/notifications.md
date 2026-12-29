@@ -18,7 +18,26 @@ returned by `getClubContext` as `appNotifications`.
 Each notification carries a `title`, `body`, `actionLabel` and a `priority`
 (`info | warning | success`) for styling.
 
+## Push notifications
+
+Members turn them on per device in `/settings`. iPhones allow it only from the
+installed app (iOS 16.4+).
+
+| Event | When | To whom |
+| --- | --- | --- |
+| `PROPOSAL`, `INTEREST_VOTING`, `ACTIVE`, `REVIEW` | The phase opens | Members taking part in it |
+| `FINISHED` | Reviews are revealed | All members |
+| `PROPOSAL_READY`, `ACTIVE_READY`, `REVIEW_READY` | Everyone has done their part | The owner |
+
+- Whoever causes an event is not notified. Texts never reveal proposals.
+- Actions call `notifySeason` (`lib/push/server.ts`) inside `after()`. The SQL
+  function `claim_season_pushes` works out what is new and records it, so each
+  event is announced once per season even after repeated requests.
+- Texts and accepted push services: `lib/push/rules.mjs`. Devices the push
+  service no longer knows are deleted; signing out removes the device.
+- Without the VAPID keys (see `../DEVELOPMENT.md`) the feature is hidden.
+
 ## Future
 
-A persistent notification centre with read/unread state, plus push, email and
+A persistent notification centre with read/unread state, plus email and
 Discord delivery, and deadline reminders driven by `seasons.deadline`.

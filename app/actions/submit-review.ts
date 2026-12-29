@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { assertNotSkipped } from "@/lib/data/participation"
 
 interface SubmitReviewInput {
@@ -135,6 +138,8 @@ export async function submitReview(
       "Unable to save review."
     )
   }
+
+  after(() => notifySeason(input.seasonId, user.id))
 
   return {
     success: true,

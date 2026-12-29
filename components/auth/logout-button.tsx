@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 
-import { createClient } from "@/lib/supabase/client"
+import { signOutOfDevice } from "@/lib/push/client"
 import { cn } from "@/lib/utils"
 
 interface LogoutButtonProps {
@@ -17,7 +17,6 @@ export function LogoutButton({
   variant = "ghost",
 }: LogoutButtonProps) {
   const router = useRouter()
-  const supabase = createClient()
 
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
@@ -25,7 +24,7 @@ export function LogoutButton({
     setIsLoggingOut(true)
 
     try {
-      await supabase.auth.signOut()
+      await signOutOfDevice()
       router.push("/login")
       router.refresh()
     } finally {

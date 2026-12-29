@@ -99,6 +99,14 @@ describe("auth wiring", () => {
     assert.doesNotMatch(await read("components/auth/login/login-experience.tsx"), /alert\(/)
   })
 
+  it("never puts the password in the address when submitted before the page is ready", async () => {
+    for (const file of ["login/login-form", "password/forgot-password-form", "password/reset-password-form"]) {
+      const forms = (await read(`components/auth/${file}.tsx`)).match(/<form[^>]*/g)
+      assert.equal(forms.length, 1, file)
+      assert.match(forms[0], /method="post"/, file)
+    }
+  })
+
   it("signs out other devices after a password change", async () => {
     assert.match(
       await read("components/auth/password/reset-password-form.tsx"),
