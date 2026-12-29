@@ -4,6 +4,7 @@ import { Settings, UserRound } from "lucide-react"
 import { createClient } from "@/lib/supabase/server"
 
 import { AppHeader } from "@/components/home/app-header"
+import { InstallAppCard } from "@/components/pwa/install-app-card"
 import { PageBackground } from "@/components/shared/page-background"
 
 export default async function SettingsPage() {
@@ -59,6 +60,8 @@ export default async function SettingsPage() {
             </div>
           </dl>
         </section>
+
+        <InstallAppCard />
 
         <p className="mt-6 text-sm text-zinc-500">
           More settings will appear here soon.
