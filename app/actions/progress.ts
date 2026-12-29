@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function updateEpisodeProgress(
@@ -91,6 +94,8 @@ export async function updateEpisodeProgress(
       throw new Error("Failed to create progress")
     }
 
+    after(() => notifySeason(seasonId, user.id))
+
     return
   }
 
@@ -106,4 +111,6 @@ export async function updateEpisodeProgress(
     console.error(error)
     throw new Error("Failed to update progress")
   }
+
+  after(() => notifySeason(seasonId, user.id))
 }

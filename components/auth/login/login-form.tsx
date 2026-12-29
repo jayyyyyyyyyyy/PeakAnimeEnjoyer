@@ -49,7 +49,7 @@ export function LoginForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
       <NoticeBox notice={notice} />
       {onResend && (
         <button

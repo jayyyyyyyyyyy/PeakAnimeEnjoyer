@@ -51,6 +51,11 @@ New titles are "Season N". Check constraints (`NOT VALID`, so legacy rows are
 kept): `minimum_episodes` between 0 and 10000, `title` 1–120 characters. The
 app applies stricter limits (see `lib/season/season-config.mjs`).
 
+### `push_subscriptions` and `season_push_log`
+Devices that receive push notifications (`endpoint` unique, one row per device)
+and the season events already announced (`season_id` + `event`). RLS is on with
+no policies: only the server reads and writes them, with the service role.
+
 ### `anime`
 Cached anime metadata. Keyed by `mal_id` (unique; historical name — data now
 comes from AniList). Columns: `title`, `image_url` (AniList cover, largest

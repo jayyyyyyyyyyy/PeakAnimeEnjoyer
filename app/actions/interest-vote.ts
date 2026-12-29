@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function submitInterestVote(
@@ -95,6 +98,9 @@ export async function submitInterestVote(
   if (error || !data) {
     throw new Error("Failed to submit interest vote")
   }
+
+  // The last vote starts the season (database trigger).
+  after(() => notifySeason(seasonId, user.id))
 
   return data
 }

@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { getProposalConflictMessage } from "@/lib/season/unique-conflicts.mjs"
 import { assertNotSkipped } from "@/lib/data/participation"
 
@@ -105,6 +108,8 @@ export async function submitProposal(
       "Failed to submit proposal"
     )
   }
+
+  after(() => notifySeason(seasonId, user.id))
 
   return data
 }

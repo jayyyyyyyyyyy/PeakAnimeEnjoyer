@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { isOpenSeasonConflict } from "@/lib/season/unique-conflicts.mjs"
 import { getDefaultSeasonTitle } from "@/lib/season/season-config.mjs"
 
@@ -114,6 +117,8 @@ export async function createSeason(clubId: string) {
     console.error(clubError)
     throw new Error("Failed to update club")
   }
+
+  after(() => notifySeason(season.id, user.id))
 
   return season
 }

@@ -23,6 +23,11 @@ and must never get a `NEXT_PUBLIC_` prefix or be committed. Set it in the
 hosting provider's environment too. Without it, proposing an anime that is not
 cached yet fails with a clear error.
 
+Push notifications need `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (secret).
+Create a pair with `npx web-push generate-vapid-keys` and use the same one
+everywhere: with new keys every device has to turn notifications on again.
+Without them the app works and the notification settings are hidden.
+
 Optional, dev only: `DEV_ALLOWED_ORIGINS=192.168.x.y` (comma separated) lets
 other devices on the same network open `http://192.168.x.y:3000`. Next.js
 blocks dev resources for hosts other than localhost, so without it the page

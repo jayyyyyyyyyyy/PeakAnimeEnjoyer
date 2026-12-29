@@ -5,7 +5,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { LayoutGrid, LogOut, Plus, Settings, Users } from "lucide-react"
 
-import { createClient } from "@/lib/supabase/client"
+import { signOutOfDevice } from "@/lib/push/client"
 import { getInitials } from "@/lib/home/club-overview.mjs"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
@@ -30,7 +30,7 @@ export function UserMenu({ username, email, avatarUrl }: UserMenuProps) {
   async function handleLogout() {
     setIsLoggingOut(true)
     try {
-      await createClient().auth.signOut()
+      await signOutOfDevice()
       router.push("/login")
       router.refresh()
     } finally {

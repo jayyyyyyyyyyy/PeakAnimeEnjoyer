@@ -51,7 +51,7 @@ export function ResetPasswordForm({ posters, email }: { posters: string[]; email
       title="Choose a new password"
       description={<span className="break-all">For {email}</span>}
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
         <NoticeBox notice={notice} />
         <div>
           <PasswordField

@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { canFinishSeason } from "@/lib/season/can-finish-season"
 import { getPhaseParticipants } from "@/lib/season/participation.mjs"
 import { getSeasonSkips } from "@/lib/data/participation"
@@ -122,6 +125,8 @@ if (
       "Failed to finish season"
     )
   }
+
+  after(() => notifySeason(season.id, user.id))
 
   return {
     success: true,

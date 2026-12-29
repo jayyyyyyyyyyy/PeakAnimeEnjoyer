@@ -59,7 +59,7 @@ export function ForgotPasswordForm({ posters, linkFailed }: ForgotPasswordFormPr
       title="Forgot your password?"
       description="We will email you a link to choose a new one."
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
         <NoticeBox notice={notice} />
         <EmailField value={email} onChange={(event) => setEmail(event.target.value)} />
         <SubmitButton pending={pending}>Send link</SubmitButton>

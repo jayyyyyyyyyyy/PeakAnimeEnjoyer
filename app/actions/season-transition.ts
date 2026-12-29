@@ -1,6 +1,9 @@
 "use server"
 
+import { after } from "next/server"
+
 import { createClient } from "@/lib/supabase/server"
+import { notifySeason } from "@/lib/push/server"
 import { getPhaseProgress } from "@/lib/data/participation"
 import { isPhaseComplete } from "@/lib/season/participation.mjs"
 import { validateSeasonConfig } from "@/lib/season/season-config.mjs"
@@ -207,6 +210,8 @@ export async function finishInterestVoting(
     throw new Error("Failed to start the season")
   }
 
+  after(() => notifySeason(seasonId, user.id))
+
   return data
 }
 
@@ -309,5 +314,6 @@ export async function configureSeason(
   }).eq("id", seasonId).select("id, status").single()
 
   if (error || !data) return { ok: false, error: "Failed to configure the season" }
+  after(() => notifySeason(seasonId, user.id))
   return { ok: true, status: data.status }
 }
