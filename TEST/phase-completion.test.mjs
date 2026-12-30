@@ -43,7 +43,7 @@ describe("phase completion wiring", () => {
 
   it("is loaded only for the owner and shown in the participants card", async () => {
     const data = await read("../lib/data/club-context.ts")
-    assert.match(data, /membership\.role === "OWNER" && season\.status !== "FINISHED"[\s\S]*?get_season_phase_completion/)
+    assert.match(data, /const isOpen = season\.status !== "FINISHED"[\s\S]*?membership\.role === "OWNER" && isOpen\s*\? supabase\.rpc\("get_season_phase_completion"/)
     const card = await read("../components/season/participant-skip-card.tsx")
     assert.match(card, /getPhaseCompletionLabel\(status, participant\.completed\)/)
     assert.match(card, /getPhaseCompletionSummary\(status, participants\)/)

@@ -193,164 +193,140 @@ async function getHallOfFameRankings(
   )
 }
 
-async function getProfileStats(
+async function loadProfileActivity(
   supabase: Awaited<ReturnType<typeof createClient>>,
   clubId: string,
-  userId: string,
-  membership: Membership,
-  members: ClubMember[]
+  userId: string
 ) {
   const { data: seasons } = await supabase
     .from("seasons")
     .select("id")
     .eq("club_id", clubId)
 
-  const seasonIds = (seasons ?? []).map(
-    (season) => season.id as string
-  )
+  const seasonIds = (seasons ?? []).map((season) => season.id as string)
 
   if (seasonIds.length === 0) {
-    return buildProfileStats({
-      userId,
-      role: membership.role,
-      members,
-      reviews: [],
-      proposalCount: 0,
-      winningProposalCount: 0,
-    })
+    return { reviews: [], proposalCount: 0, winningProposalCount: 0 }
   }
 
-  const { data: reviews } = await supabase
-    .from("final_reviews")
-    .select("*")
-    .in("season_id", seasonIds)
-    .eq("revealed", true)
+  const [{ data: reviews }, { count: proposalCount }, { count: winningProposalCount }] =
+    await Promise.all([
+      supabase
+        .from("final_reviews")
+        .select("*")
+        .in("season_id", seasonIds)
+        .eq("revealed", true),
+      supabase
+        .from("anime_proposals")
+        .select("*", { count: "exact", head: true })
+        .in("season_id", seasonIds)
+        .eq("user_id", userId),
+      supabase
+        .from("season_challenges")
+        .select("*", { count: "exact", head: true })
+        .in("season_id", seasonIds)
+        .eq("winner_user_id", userId),
+    ])
 
-  const { count: proposalCount } = await supabase
-    .from("anime_proposals")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
-    .in("season_id", seasonIds)
-    .eq("user_id", userId)
-
-  const { count: winningProposalCount } = await supabase
-    .from("season_challenges")
-    .select("*", {
-      count: "exact",
-      head: true,
-    })
-    .in("season_id", seasonIds)
-    .eq("winner_user_id", userId)
-
-  return buildProfileStats({
-    userId,
-    role: membership.role,
-    members,
+  return {
     reviews: (reviews ?? []) as FinalReview[],
     proposalCount: proposalCount ?? 0,
-    winningProposalCount:
-      winningProposalCount ?? 0,
-  })
+    winningProposalCount: winningProposalCount ?? 0,
+  }
 }
+
+const SEASON_COLUMNS = `
+  *,
+  anime:selected_anime_id (
+    id,
+    title,
+    image_url,
+    banner_url,
+    episodes
+  )
+`
+
+/**
+ * Everything the club page needs. Reads that do not depend on each other run
+ * together: every extra step in a row is a full round trip to the database.
+ * RLS limits all of them to what the user may see.
+ */
 export async function getClubContext(
   slug: string
 ): Promise<ClubContext | null> {
   const supabase = await createClient()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [
+    {
+      data: { user },
+    },
+    { data: club, error: clubError },
+  ] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.from("clubs").select("*").eq("slug", slug).single(),
+  ])
 
-  if (!user) {
+  if (!user || clubError || !club) {
     return null
   }
 
-  const { data: club, error: clubError } = await supabase
-    .from("clubs")
-    .select("*")
-    .eq("slug", slug)
-    .single()
-
-  if (clubError || !club) {
-    return null
-  }
-
-  const hallOfFameRankings =
-    await getHallOfFameRankings(supabase, club.id)
-
-  const {
-    data: membership,
-    error: membershipError,
-  } = await supabase
-    .from("club_members")
-    .select("*")
-    .eq("club_id", club.id)
-    .eq("user_id", user.id)
-    .single()
+  const [
+    { data: membership, error: membershipError },
+    { data: members },
+    { data: openSeason },
+    { data: latestFinishedSeason },
+    hallOfFameRankings,
+    profileActivity,
+  ] = await Promise.all([
+    supabase
+      .from("club_members")
+      .select("*")
+      .eq("club_id", club.id)
+      .eq("user_id", user.id)
+      .single(),
+    supabase
+      .from("club_members")
+      .select(`
+        *,
+        profiles (
+          username
+        )
+      `)
+      .eq("club_id", club.id),
+    supabase
+      .from("seasons")
+      .select(SEASON_COLUMNS)
+      .eq("club_id", club.id)
+      .neq("status", "FINISHED")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("seasons")
+      .select(SEASON_COLUMNS)
+      .eq("club_id", club.id)
+      .eq("status", "FINISHED")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    getHallOfFameRankings(supabase, club.id),
+    loadProfileActivity(supabase, club.id, user.id),
+  ])
 
   if (membershipError || !membership) {
     return null
   }
 
-  const { data: members } = await supabase
-    .from("club_members")
-    .select(`
-      *,
-      profiles (
-        username
-      )
-    `)
-    .eq("club_id", club.id)
-
   const memberList =
     (members ?? []) as ClubMember[]
   const memberCount = memberList.length
 
-  const profileStats = await getProfileStats(
-    supabase,
-    club.id,
-    user.id,
-    membership as Membership,
-    memberList
-  )
-
-  const { data: openSeason } = await supabase
-    .from("seasons")
-    .select(`
-      *,
-      anime:selected_anime_id (
-        id,
-        title,
-        image_url,
-        banner_url,
-        episodes
-      )
-    `)
-    .eq("club_id", club.id)
-    .neq("status", "FINISHED")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  const { data: latestFinishedSeason } = await supabase
-    .from("seasons")
-    .select(`
-      *,
-      anime:selected_anime_id (
-        id,
-        title,
-        image_url,
-        banner_url,
-        episodes
-      )
-    `)
-    .eq("club_id", club.id)
-    .eq("status", "FINISHED")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle()
+  const profileStats = buildProfileStats({
+    userId: user.id,
+    role: (membership as Membership).role,
+    members: memberList,
+    ...profileActivity,
+  })
 
   const season =
     (openSeason ?? latestFinishedSeason ??
@@ -381,37 +357,89 @@ export async function getClubContext(
     }
   }
 
-  const { data: progressList } = await supabase
-    .from("episode_progress")
-    .select(`
-      id,
-      season_id,
-      user_id,
-      episodes_watched
-    `)
-    .eq("season_id", season.id)
+  const isOpen = season.status !== "FINISHED"
+
+  const [
+    { data: progressList },
+    skips,
+    { data: completionRows },
+    phaseProgress,
+    { data: proposal },
+    { data: challenge },
+    { data: interestVote },
+    { data: finalReviews },
+    { data: submissionCountData },
+  ] = await Promise.all([
+    supabase
+      .from("episode_progress")
+      .select("id, season_id, user_id, episodes_watched")
+      .eq("season_id", season.id),
+    // Skips only matter while the season is open; a finished season keeps its
+    // rows for history but nobody is "skipped" any more.
+    isOpen
+      ? getSeasonSkips(supabase, season.id)
+      : Promise.resolve<SeasonMemberSkip[]>([]),
+    // Owner only (the RPC refuses others): who has done their part.
+    membership.role === "OWNER" && isOpen
+      ? supabase.rpc("get_season_phase_completion", { p_season_id: season.id })
+      : Promise.resolve({ data: null }),
+    isOpen
+      ? getPhaseProgress(supabase, season.id)
+      : Promise.resolve<PhaseProgress>({
+          participantCount: memberCount,
+          completedCount: 0,
+        }),
+    supabase
+      .from("anime_proposals")
+      .select(`
+        *,
+        anime:anime_proposals_anime_id_fkey (
+          id,
+          title,
+          image_url
+        )
+      `)
+      .eq("season_id", season.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("season_challenges")
+      .select(`
+        *,
+        winner:winner_user_id (
+          id,
+          username
+        )
+      `)
+      .eq("season_id", season.id)
+      .maybeSingle(),
+    supabase
+      .from("interest_votes")
+      .select("*")
+      .eq("season_id", season.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("final_reviews")
+      .select(`
+        *,
+        profiles (
+          username
+        )
+      `)
+      .eq("season_id", season.id)
+      .order("created_at", { ascending: true }),
+    supabase.rpc("get_review_submission_count", { p_season_id: season.id }),
+  ])
 
   const typedProgressList =
     (progressList ?? []) as EpisodeProgress[]
 
-  // Skips only matter while the season is open; a finished season keeps its
-  // rows for history but nobody is "skipped" any more.
-  const skips: SeasonMemberSkip[] =
-    season.status === "FINISHED"
-      ? []
-      : await getSeasonSkips(supabase, season.id)
-
-  // Owner only (the RPC refuses others): who has done their part.
-  const completion = new Map<string, boolean>()
-  if (membership.role === "OWNER" && season.status !== "FINISHED") {
-    const { data: completionRows } = await supabase.rpc(
-      "get_season_phase_completion",
-      { p_season_id: season.id }
+  const completion = new Map(
+    ((completionRows ?? []) as { user_id: string; completed: boolean }[]).map(
+      (row) => [row.user_id, row.completed]
     )
-    for (const row of (completionRows ?? []) as { user_id: string; completed: boolean }[]) {
-      completion.set(row.user_id, row.completed)
-    }
-  }
+  )
 
   const participants: SeasonParticipant[] = memberList.map((member) => ({
     user_id: member.user_id,
@@ -425,11 +453,6 @@ export async function getClubContext(
     (participant) =>
       participant.user_id === user.id && participant.skip !== null
   )
-
-  const phaseProgress: PhaseProgress =
-    season.status === "FINISHED"
-      ? { participantCount: memberCount, completedCount: 0 }
-      : await getPhaseProgress(supabase, season.id)
 
   const clubProgress = participants.map((participant) => {
     const progressItem = typedProgressList.find(
@@ -445,68 +468,15 @@ export async function getClubContext(
     }
   })
 
-  const { data: proposal } = await supabase
-    .from("anime_proposals")
-    .select(`
-      *,
-      anime:anime_proposals_anime_id_fkey (
-        id,
-        title,
-        image_url
-      )
-    `)
-    .eq("season_id", season.id)
-    .eq("user_id", user.id)
-    .maybeSingle()
-
-  const { data: challenge } = await supabase
-    .from("season_challenges")
-    .select(`
-      *,
-      winner:winner_user_id (
-        username
-      )
-    `)
-    .eq("season_id", season.id)
-    .maybeSingle()
-
   const typedChallenge =
     (challenge as SeasonChallenge | null) ?? null
-  let challengeWinner: ProfileSummary | null = null
-
-  if (typedChallenge?.winner_user_id) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("id,username")
-      .eq("id", typedChallenge.winner_user_id)
-      .single()
-
-    challengeWinner =
-      (data as ProfileSummary | null) ?? null
-  }
-
-  const { data: interestVote } = await supabase
-    .from("interest_votes")
-    .select("*")
-    .eq("season_id", season.id)
-    .eq("user_id", user.id)
-    .maybeSingle()
+  const challengeWinner =
+    (challenge?.winner as unknown as ProfileSummary | null | undefined) ?? null
 
   const progress =
     typedProgressList.find(
       (item) => item.user_id === user.id
     ) ?? null
-
-  const { data: finalReviews } = await supabase
-    .from("final_reviews")
-    .select(`
-      *,
-      profiles (
-        username
-      )
-    `)
-    .eq("season_id", season.id)
-    .order("created_at", { ascending: true })
 
   const reviews =
     (finalReviews ?? []) as FinalReview[]
@@ -523,11 +493,6 @@ export async function getClubContext(
       : currentUserReview
         ? [currentUserReview]
         : []
-const { data: submissionCountData } = await supabase.rpc(
-  "get_review_submission_count",
-  { p_season_id: season.id }
-)
-
 // During REVIEW only participants (members not skipped) have to submit.
 const inReview = season.status === "REVIEW"
 const submittedCount = inReview

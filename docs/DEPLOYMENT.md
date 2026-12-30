@@ -7,11 +7,15 @@ Set the Supabase and VAPID variables of `docs/DEVELOPMENT.md` in the hosting pro
 Apply pending migrations with `npx supabase db push` before deploying code that
 needs them.
 
+`vercel.json` runs the server in Frankfurt (`fra1`), next to the Supabase
+project (`eu-central-1`). Keep the two together: a page makes many database
+reads, and from another continent each one adds about 100 ms.
+
 ## Supabase dashboard (Authentication)
 
-**Status (2026-12-29):** the site is online and step 1 is done. Steps 2-5 are the
-next thing to do: until then password reset emails are not reliable and signups
-are not confirmed.
+**Status (2026-12-30):** all done. Emails go out through Gmail SMTP, which has a
+daily limit and may land in spam: with many users, move to a transactional
+service with an own domain.
 
 Do these in order. Turning on email confirmation without a working email sender
 locks new users out.

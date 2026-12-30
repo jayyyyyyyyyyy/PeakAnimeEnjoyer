@@ -144,6 +144,12 @@ open `/login?mode=signup`, which starts on the signup form.
 - **Rules and messages:** `lib/auth/rules.mjs`. Supabase enforces the password
   rule; see `DEPLOYMENT.md` for the dashboard settings.
 
+## Page speed
+
+`getClubContext` groups its reads in three steps with `Promise.all`; add new
+reads to a step instead of awaiting them one by one. Pages that read data have
+a `loading.tsx`, shown as soon as a link is tapped.
+
 ## Installable app (PWA)
 
 `app/manifest.ts` makes the site installable; it opens `/my-clubs` in its own

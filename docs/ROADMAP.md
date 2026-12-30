@@ -60,10 +60,6 @@ season-history detail, and browser-level coverage of signup and club screens.
 These are candidate directions, not commitments — grouped by theme. Pick the
 ones that most reinforce the "watch together" philosophy.
 
-### Next: auth emails
-- Set up the email sender for password reset and signup confirmation, then turn
-  on "Confirm email" (steps 2-5 of `DEPLOYMENT.md`).
-
 ### Home & settings
 - **Settings page content:** `/settings` exists (account username and email,
   reachable from the account menu); decide which settings it should offer.
