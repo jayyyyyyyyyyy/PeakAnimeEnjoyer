@@ -26,6 +26,11 @@ export default async function ClubPage({
 }: PageProps) {
   const { slug } = await params
 
+  // Starts now, together with the club; it is awaited after the redirects, so
+  // a signed-out visitor still reaches the login page.
+  const membershipsPromise = getUserClubs()
+  membershipsPromise.catch(() => {})
+
   const context = await getClubContext(slug)
 
   if (!context) {
@@ -43,7 +48,7 @@ export default async function ClubPage({
       : null
   if (animeId) after(() => refreshAnimeIfStale(animeId))
 
-  const rawMemberships = await getUserClubs()
+  const rawMemberships = await membershipsPromise
 
   const userClubs: SidebarClub[] = rawMemberships
     .map((membership: UserClubMembership) => {
