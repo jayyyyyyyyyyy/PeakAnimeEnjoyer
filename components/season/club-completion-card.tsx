@@ -5,6 +5,8 @@ interface ClubCompletionCardProps {
   memberCount: number
   everyoneFinished: boolean
   isOwner: boolean
+  /** Null when the season ends after watching. */
+  nextPhaseTitle: string | null
   onFinishSeason: () => void
 }
 
@@ -15,6 +17,7 @@ export function ClubCompletionCard({
   memberCount,
   everyoneFinished,
   isOwner,
+  nextPhaseTitle,
   onFinishSeason,
 }: ClubCompletionCardProps) {
   return (
@@ -79,7 +82,7 @@ export function ClubCompletionCard({
               disabled:hover:shadow-none
             "
           >
-            Finish Season
+            {nextPhaseTitle ? `Open ${nextPhaseTitle}` : "Finish Season"}
           </button>
 
           {!everyoneFinished && (

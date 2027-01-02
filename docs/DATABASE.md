@@ -29,7 +29,9 @@ prefix, or the prefix plus `-xxxx` when that name is already taken
 
 ### `clubs`
 A watching group. Key columns: `name`, `slug` (used in the `/club/[slug]`
-route), `invite_code` (used to join), `created_by`, `current_season_id`.
+route), `invite_code` (used to join), `created_by`, `current_season_id`,
+`phase_plan` and `review_categories` (what new seasons start with; written only
+by the two owner RPCs below).
 
 ### `club_members`
 Membership join table. `club_id`, `user_id`, `role` ∈ `OWNER | MEMBER | ADMIN`.
@@ -50,6 +52,18 @@ values are ignored); History shows `created_at` – `finished_at`.
 New titles are "Season N". Check constraints (`NOT VALID`, so legacy rows are
 kept): `minimum_episodes` between 0 and 10000, `title` 1–120 characters. The
 app applies stricter limits (see `lib/season/season-config.mjs`).
+
+`phase_plan` (ordered `season_status[]`) and `review_categories` (`[{key,
+label}]`) are copied from the club on insert by `seasons_guard_settings`. That
+trigger also rejects changes to phases already started and to the categories
+once reviews have begun, direct writes included.
+
+### `club_activity`
+One row per club: `version` grows at every change in the club's data. Open
+pages follow it with Supabase Realtime (it is the only table in the
+`supabase_realtime` publication) and read their data again only then. It says
+that something changed, never what. Members can read it; only the deferred
+`bump_club_activity` triggers write it.
 
 ### `push_subscriptions` and `season_push_log`
 Devices that receive push notifications (`endpoint` unique, one row per device)
@@ -96,12 +110,16 @@ How many episodes each member has watched this season. `season_id`, `user_id`,
 finished when **every** member reaches `minimum_episodes` (`canFinishSeason`).
 
 ### `final_reviews`
-The per-member end-of-season review. Seven category scores (`story`,
+The per-member end-of-season review. `scores` maps each category of the season
+to a whole number `1–10`. The seven predefined categories are also stored in
+their original columns, null when the owner turned them off (`story`,
 `characters`, `animation`, `soundtrack`, `world_building`, `pacing`,
-`emotional_impact`), each `1–10`; a server-computed `overall` (`numeric(4,2)`);
+`emotional_impact`). The `final_reviews_prepare` trigger checks the scores
+against the season and computes `overall` (`numeric(4,2)`);
 an optional `review` text (≤ 1000 chars); and two flags: `locked` (set true on
 submit — reviews are immutable) and `revealed` (set true by the owner at
-reveal). One review per user per season. See
+reveal). One review per user per season: nothing else is unique, so two members
+can write the same text. See
 [features/review-system.md](./features/review-system.md).
 
 ### `season_member_skips`
@@ -175,13 +193,18 @@ transition actions and the club view.
 Owner only, during `CHALLENGE`. Upserts the `season_challenges` row and sets
 `seasons.selected_anime_id` in one transaction, so the winner can be changed.
 
+### `set_club_phase_plan(p_club_id, p_plan)` / `set_club_review_categories(p_club_id, p_categories)` (RPC)
+Owner only. Save the settings on the club and on its open season. The second
+returns false when the open season keeps its categories because its reviews
+have started.
+
 ### `private.is_skipped_in_current_phase(season, user)` / `private.season_phase_participants(season)`
 Helpers shared by the RLS policies, the auto-start trigger and the RPCs.
 
 ### `start_season_after_interest_votes` (trigger)
 `AFTER INSERT OR UPDATE ON interest_votes`, and `AFTER INSERT ON
-season_member_skips`. Counts votes from participants only and flips the season
-`INTEREST_VOTING → ACTIVE` when every participant has voted. The owner can
+season_member_skips`. Counts votes from participants only and moves the season
+from `INTEREST_VOTING` to the next planned phase when every participant has voted. The owner can
 also call `finishInterestVoting` manually.
 
 ## Migrations
@@ -205,6 +228,11 @@ Tracked migrations, in timestamp order:
 | `20261225130000_backfill_season_finished_at.sql` | Backfills `finished_at` of finished seasons from their last review (the first backfill was undone by the trigger) |
 | `20261227100000_owner_phase_completion.sql` | `get_season_phase_completion(season)`: owner only, one flag per member (proposed / voted / reached goal / reviewed), no proposal content |
 | `20261228100000_anime_synced_at.sql` | `anime.synced_at`, used to refresh saved metadata |
+| `20270102100000_club_phase_plan_and_review_categories.sql` | Phase order and review categories chosen by the owner; `final_reviews.scores` |
+| `20270102110000_club_activity.sql` | `club_activity` and its Realtime publication, for live pages |
+
+The last two must be applied to the hosted project **before** deploying the code
+that uses them: the pages read the new columns.
 
 The hosted project records the baseline, security hardening, season transition,
 Auth profile trigger, and interest-vote privacy migrations through

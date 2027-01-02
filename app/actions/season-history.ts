@@ -1,17 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { averageReviews, getReviewCategories } from "@/lib/review/categories.mjs"
 import type { FinalReview } from "@/lib/types/club"
-
-type ReviewScoreKey =
-  | "overall"
-  | "story"
-  | "characters"
-  | "animation"
-  | "soundtrack"
-  | "world_building"
-  | "pacing"
-  | "emotional_impact"
 
 export async function getSeasonHistory(clubId: string) {
   const supabase = await createClient()
@@ -89,6 +80,7 @@ export async function getSeasonDetail(seasonId: string) {
       created_at,
       finished_at,
       minimum_episodes,
+      review_categories,
       anime:selected_anime_id (
         id,
         title,
@@ -122,19 +114,7 @@ export async function getSeasonDetail(seasonId: string) {
 
   const reviewList = (reviews ?? []) as FinalReview[]
 
-  const averages =
-    reviewList.length > 0
-      ? {
-          overall: avg(reviewList, "overall"),
-          story: avg(reviewList, "story"),
-          characters: avg(reviewList, "characters"),
-          animation: avg(reviewList, "animation"),
-          soundtrack: avg(reviewList, "soundtrack"),
-          worldBuilding: avg(reviewList, "world_building"),
-          pacing: avg(reviewList, "pacing"),
-          emotionalImpact: avg(reviewList, "emotional_impact"),
-        }
-      : null
+  const averages = averageReviews(reviewList)
 
   const anime = Array.isArray(season.anime)
     ? season.anime[0] ?? null
@@ -144,11 +124,6 @@ export async function getSeasonDetail(seasonId: string) {
     season: { ...season, anime },
     reviews: reviewList,
     averages,
+    categories: getReviewCategories(season.review_categories),
   }
-}
-
-function avg(reviews: readonly FinalReview[], key: ReviewScoreKey): number {
-  return (
-    reviews.reduce((sum, review) => sum + review[key], 0) / reviews.length
-  )
 }

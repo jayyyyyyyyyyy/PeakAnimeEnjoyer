@@ -9,13 +9,13 @@ contributor would otherwise have to reverse-engineer.
 ## Domain & scoring
 
 ### Overall score is computed server-side — 2026-07-07
-The overall review score is the average of the seven category scores, computed
-in `submitReview`. The user never enters it.
+The overall review score is the average of the season's category scores,
+computed by the database when the review is saved. The user never enters it.
 **Reason:** prevent frontend manipulation of results.
 
 ### Review categories — 2026-07-07
 Story, Characters, Visuals, Soundtrack, World Building, Pacing, Emotional
-Impact.
+Impact. Since 2027-01-02 these are the defaults: each owner can change them.
 **Reason:** these produce meaningful cross-season statistics for the Hall of
 Fame and Profiles.
 
@@ -109,6 +109,14 @@ cannot leave until ownership transfer exists. Invite codes rotate only through
 **Reason:** clubs had no way to drop an inactive member or a leaked code, and
 deleting rows from the browser would have left phase counts and the chosen
 anime inconsistent.
+
+### The owner chooses phases and review categories — 2027-01-02
+Each phase appears at most once; the two that choose the anime stay first.
+Changes also apply to the open season, except to what has already started.
+Categories are the seven predefined ones plus custom names (12 at most), fixed
+when the reviews start.
+**Reason:** clubs play differently, but votes, progress and reviews are stored
+once per season: repeating a phase would need a different data model.
 
 ---
 

@@ -13,6 +13,8 @@ import type {
 } from "@/lib/home/club-overview.mjs"
 import { getDaysRemaining } from "@/lib/season/get-days-remaining.mjs"
 import { parseDeadline } from "@/lib/season/parse-deadline.mjs"
+import { getActivitySignature } from "@/lib/live/activity.mjs"
+import { getNextPhase, getPhasePlan, isVoteRequiredToWatch } from "@/lib/season/phase-plan.mjs"
 import { isSkippedInPhase } from "@/lib/season/participation.mjs"
 import type {
   ClubRole,
@@ -59,6 +61,8 @@ export interface MyClubsOverview {
   profile: HomeProfile
   clubs: ClubOverview[]
   pendingActions: HomePendingAction[]
+  /** See LiveRefresh. */
+  activity: string
 }
 
 export interface HomePendingAction extends ClubPendingAction {
@@ -81,6 +85,7 @@ interface SeasonRow {
   deadline: string | null
   minimum_episodes: number
   selected_anime_id: string | null
+  phase_plan: SeasonStatus[]
   created_at: string
   anime: SeasonAnime | SeasonAnime[] | null
 }
@@ -132,7 +137,11 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
 
   if (!user) redirect("/login")
 
-  const [{ data: profileRow }, { data: membershipRows, error: membershipError }] =
+  const [
+    { data: profileRow },
+    { data: membershipRows, error: membershipError },
+    { data: activityRows },
+  ] =
     await Promise.all([
       supabase
         .from("profiles")
@@ -143,6 +152,7 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
         .from("club_members")
         .select("role, clubs ( id, name, slug )")
         .eq("user_id", user.id),
+      supabase.from("club_activity").select("club_id, version"),
     ])
 
   if (membershipError) throw new Error("Failed to load clubs")
@@ -164,7 +174,7 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
     )
 
   if (memberships.length === 0) {
-    return { profile, clubs: [], pendingActions: [] }
+    return { profile, clubs: [], pendingActions: [], activity: "" }
   }
 
   const clubIds = memberships.map((row) => row.club.id)
@@ -178,7 +188,7 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
       supabase
         .from("seasons")
         .select(
-          "id, club_id, title, status, deadline, minimum_episodes, selected_anime_id, created_at, anime:selected_anime_id ( id, title, image_url, banner_url, episodes )"
+          "id, club_id, title, status, deadline, minimum_episodes, selected_anime_id, phase_plan, created_at, anime:selected_anime_id ( id, title, image_url, banner_url, episodes )"
         )
         .in("club_id", clubIds)
         .neq("status", "FINISHED")
@@ -297,6 +307,7 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
     const isSkipped = isSkippedInPhase(seasonSkips, user.id, seasonRow.status)
     const phaseProgress = progressBySeason.get(seasonRow.id) ?? null
     const episodesWatched = episodesBySeason.get(seasonRow.id) ?? 0
+    const phasePlan = getPhasePlan(seasonRow.phase_plan)
 
     return {
       id: club.id,
@@ -324,6 +335,8 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
         role,
         status: seasonRow.status,
         isSkipped,
+        voteRequired: isVoteRequiredToWatch(phasePlan),
+        nextPhase: getNextPhase(phasePlan, seasonRow.status),
         hasProposal: proposalSeasons.has(seasonRow.id),
         hasInterestVote: voteSeasons.has(seasonRow.id),
         episodesWatched,
@@ -356,5 +369,10 @@ export async function getMyClubsOverview(): Promise<MyClubsOverview> {
     daysRemaining: daysUntil(action.deadline, now),
   }))
 
-  return { profile, clubs, pendingActions }
+  return {
+    profile,
+    clubs,
+    pendingActions,
+    activity: getActivitySignature(activityRows),
+  }
 }

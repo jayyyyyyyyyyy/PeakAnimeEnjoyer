@@ -4,6 +4,7 @@ import { after } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
 import { notifySeason } from "@/lib/push/server"
+import { getNextPhase, getPhasePlan } from "@/lib/season/phase-plan.mjs"
 import { canFinishSeason } from "@/lib/season/can-finish-season"
 import { getPhaseParticipants } from "@/lib/season/participation.mjs"
 import { getSeasonSkips } from "@/lib/data/participation"
@@ -116,7 +117,7 @@ if (
   const { error } = await supabase
     .from("seasons")
     .update({
-      status: "REVIEW",
+      status: getNextPhase(getPhasePlan(season.phase_plan), "ACTIVE"),
     })
     .eq("id", season.id)
 

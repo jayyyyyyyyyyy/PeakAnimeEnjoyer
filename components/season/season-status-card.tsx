@@ -25,6 +25,7 @@ interface SeasonStatusCardProps {
   challenge: SeasonChallenge | null
 
   interestVote: InterestVote | null
+  voteRequired: boolean
   progress: EpisodeProgress | null
   voteScore: number
   setVoteScore: (score: number) => void
@@ -100,7 +101,7 @@ export function SeasonStatusCard(props: SeasonStatusCardProps) {
 
     case "ACTIVE":
       // Late joiners (and anyone who did not vote) vote before tracking.
-      if (props.interestVote || props.isSkipped) {
+      if (!props.voteRequired || props.interestVote || props.isSkipped) {
         return null
       }
 

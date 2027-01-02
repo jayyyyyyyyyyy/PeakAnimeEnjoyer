@@ -5,25 +5,12 @@ import { ArrowLeft, Loader2 } from "lucide-react"
 
 import { getSeasonDetail } from "@/app/actions/season-history"
 import { ReviewCategoryBars } from "@/components/review/review-category-bars"
-import type { ReviewAverages } from "@/lib/types/club"
 import { formatSeasonDateRange } from "@/lib/season/season-dates.mjs"
 
 interface SeasonHistoryDetailProps {
   seasonId: string
   onBack: () => void
 }
-
-type ReviewAverageCategory = Exclude<keyof ReviewAverages, "overall">
-
-const CATEGORY_LABELS: Array<{ key: ReviewAverageCategory; label: string }> = [
-  { key: "story", label: "Story" },
-  { key: "characters", label: "Characters" },
-  { key: "animation", label: "Animation" },
-  { key: "soundtrack", label: "Soundtrack" },
-  { key: "worldBuilding", label: "World Building" },
-  { key: "pacing", label: "Pacing" },
-  { key: "emotionalImpact", label: "Emotional Impact" },
-]
 
 export function SeasonHistoryDetail({
   seasonId,
@@ -106,11 +93,11 @@ export function SeasonHistoryDetail({
                 </div>
 
                 <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                  {CATEGORY_LABELS.map(({ key, label }) => (
+                  {data.categories.filter(({ key }) => key in averages.scores).map(({ key, label }) => (
                     <div key={key}>
                       <p className="text-xs text-white/50">{label}</p>
                       <p className="text-lg font-bold text-white">
-                        {averages[key].toFixed(1)}
+                        {averages.scores[key].toFixed(1)}
                       </p>
                     </div>
                   ))}
@@ -140,15 +127,7 @@ export function SeasonHistoryDetail({
                   </p>
                 )}
 
-                <ReviewCategoryBars
-                  story={review.story}
-                  characters={review.characters}
-                  animation={review.animation}
-                  soundtrack={review.soundtrack}
-                  worldBuilding={review.world_building}
-                  pacing={review.pacing}
-                  emotionalImpact={review.emotional_impact}
-                />
+                <ReviewCategoryBars categories={data.categories} scores={review.scores} />
               </div>
             ))}
           </div>

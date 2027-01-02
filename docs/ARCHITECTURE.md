@@ -150,6 +150,18 @@ open `/login?mode=signup`, which starts on the signup form.
 reads to a step instead of awaiting them one by one. Pages that read data have
 a `loading.tsx`, shown as soon as a link is tapped.
 
+## Live updates
+
+`components/clubs/live-refresh.tsx` keeps the club page and My Clubs current.
+It listens to `club_activity` and calls `router.refresh()`, at most every 2
+seconds and never while hidden. When listening starts, when the page becomes
+visible and, without a connection, every 30 seconds, it compares only the
+small `version` with the one the page was rendered with.
+
+Sign-in must be ready before joining the channel (`realtime.setAuth()`): an
+anonymous join is refused by the database although the channel reports
+`SUBSCRIBED`. Only the `system` message with status `ok` confirms it.
+
 ## Installable app (PWA)
 
 `app/manifest.ts` makes the site installable; it opens `/my-clubs` in its own

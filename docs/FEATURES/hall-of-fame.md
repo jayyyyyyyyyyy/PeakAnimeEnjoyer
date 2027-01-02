@@ -10,10 +10,9 @@ lasting shared history.
 
 ## Rankings
 
-One ranking per category, eight in total:
-
-Overall · Story · Visuals · Characters · Soundtrack · World Building · Pacing ·
-Emotional Impact
+Overall, plus one ranking for each category used by the club's finished seasons.
+The owner chooses the categories (see [review-system.md](./review-system.md));
+a season that did not use a category is left out of that ranking.
 
 ## How rankings are computed
 

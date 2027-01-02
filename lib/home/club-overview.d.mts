@@ -22,6 +22,9 @@ export interface ClubActionState {
   role: ClubRole
   status: SeasonStatus | null
   isSkipped?: boolean
+  /** False when the season has no interest vote before watching. */
+  voteRequired?: boolean
+  nextPhase?: SeasonStatus | null
   hasProposal?: boolean
   hasInterestVote?: boolean
   episodesWatched?: number

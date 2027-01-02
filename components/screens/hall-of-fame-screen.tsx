@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import { BarChart3, Crown, Trophy } from "lucide-react"
+import { rankEntries } from "@/lib/review/categories.mjs"
 import type {
-  HallOfFameCategory,
   HallOfFameEntry,
   HallOfFameRankings,
 } from "@/lib/types/club"
@@ -12,20 +12,6 @@ import { cn } from "@/lib/utils"
 interface HallOfFameScreenProps {
   rankings: HallOfFameRankings
 }
-
-const categories: Array<{
-  id: HallOfFameCategory
-  label: string
-}> = [
-  { id: "overall", label: "Overall" },
-  { id: "story", label: "Story" },
-  { id: "animation", label: "Visuals" },
-  { id: "characters", label: "Characters" },
-  { id: "soundtrack", label: "Soundtrack" },
-  { id: "worldBuilding", label: "World" },
-  { id: "pacing", label: "Pacing" },
-  { id: "emotionalImpact", label: "Emotion" },
-]
 
 function formatScore(score: number) {
   return score.toFixed(2)
@@ -40,9 +26,11 @@ function getMedal(rank: number) {
 
 function getCategoryScore(
   entry: HallOfFameEntry,
-  category: HallOfFameCategory
+  category: string
 ) {
-  return entry.averages[category]
+  return category === "overall"
+    ? entry.averages.overall
+    : entry.averages.scores[category]
 }
 
 function Podium({
@@ -50,7 +38,7 @@ function Podium({
   category,
 }: {
   entries: HallOfFameEntry[]
-  category: HallOfFameCategory
+  category: string
 }) {
   const topThree = entries.slice(0, 3)
 
@@ -115,9 +103,13 @@ export function HallOfFameScreen({
   rankings,
 }: HallOfFameScreenProps) {
   const [activeCategory, setActiveCategory] =
-    useState<HallOfFameCategory>("overall")
-  const entries = rankings[activeCategory]
-  const totalWatched = rankings.overall.length
+    useState("overall")
+  const categories = [
+    { key: "overall", label: "Overall" },
+    ...rankings.categories,
+  ]
+  const entries = rankEntries(rankings.entries, activeCategory)
+  const totalWatched = rankings.entries.length
 
   return (
     <div className="pb-24 px-4 space-y-6">
@@ -149,7 +141,7 @@ export function HallOfFameScreen({
           </p>
           <p className="mt-1 text-lg font-bold text-[#F59E0B]">
             {categories.find(
-              (category) => category.id === activeCategory
+              (category) => category.key === activeCategory
             )?.label}
           </p>
         </div>
@@ -158,11 +150,11 @@ export function HallOfFameScreen({
       <div className="flex gap-2 overflow-x-auto pb-1">
         {categories.map((category) => (
           <button
-            key={category.id}
-            onClick={() => setActiveCategory(category.id)}
+            key={category.key}
+            onClick={() => setActiveCategory(category.key)}
             className={cn(
               "shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold transition",
-              activeCategory === category.id
+              activeCategory === category.key
                 ? "border-[#F59E0B] bg-[#F59E0B] text-[#0F172A]"
                 : "border-white/10 bg-white/5 text-white/70"
             )}

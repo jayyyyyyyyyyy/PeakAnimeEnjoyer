@@ -1,3 +1,4 @@
+import { averageReviews } from "@/lib/review/categories.mjs"
 import type {
   AnimeTaste,
   ClubMember,
@@ -6,6 +7,7 @@ import type {
   ProfileBadge,
   ProfileStats,
   ReviewAverages,
+  ReviewCategory,
 } from "@/lib/types/club"
 
 interface BuildProfileStatsInput {
@@ -13,68 +15,14 @@ interface BuildProfileStatsInput {
   role: ClubRole
   members: ClubMember[]
   reviews: FinalReview[]
+  categories: ReviewCategory[]
   proposalCount: number
   winningProposalCount: number
 }
 
-const tasteCategories: Array<{
-  key: keyof ReviewAverages
-  label: string
-}> = [
-  { key: "story", label: "Story" },
-  { key: "characters", label: "Characters" },
-  { key: "animation", label: "Visuals" },
-  { key: "soundtrack", label: "Soundtrack" },
-  { key: "worldBuilding", label: "World Building" },
-  { key: "pacing", label: "Pacing" },
-  { key: "emotionalImpact", label: "Emotional Impact" },
-]
-
-function calculateAverages(
-  reviews: FinalReview[]
-): ReviewAverages | null {
-  if (reviews.length === 0) return null
-
-  const totals = reviews.reduce(
-    (acc, review) => ({
-      overall: acc.overall + review.overall,
-      story: acc.story + review.story,
-      characters: acc.characters + review.characters,
-      animation: acc.animation + review.animation,
-      soundtrack: acc.soundtrack + review.soundtrack,
-      worldBuilding:
-        acc.worldBuilding + review.world_building,
-      pacing: acc.pacing + review.pacing,
-      emotionalImpact:
-        acc.emotionalImpact + review.emotional_impact,
-    }),
-    {
-      overall: 0,
-      story: 0,
-      characters: 0,
-      animation: 0,
-      soundtrack: 0,
-      worldBuilding: 0,
-      pacing: 0,
-      emotionalImpact: 0,
-    }
-  )
-
-  return {
-    overall: totals.overall / reviews.length,
-    story: totals.story / reviews.length,
-    characters: totals.characters / reviews.length,
-    animation: totals.animation / reviews.length,
-    soundtrack: totals.soundtrack / reviews.length,
-    worldBuilding: totals.worldBuilding / reviews.length,
-    pacing: totals.pacing / reviews.length,
-    emotionalImpact:
-      totals.emotionalImpact / reviews.length,
-  }
-}
-
 function buildAnimeTaste(
-  averages: ReviewAverages | null
+  averages: ReviewAverages | null,
+  categories: ReviewCategory[]
 ): AnimeTaste {
   if (!averages) {
     return {
@@ -85,9 +33,9 @@ function buildAnimeTaste(
     }
   }
 
-  const ranked = [...tasteCategories].sort(
-    (a, b) => averages[b.key] - averages[a.key]
-  )
+  const ranked = categories
+    .filter(({ key }) => key in averages.scores)
+    .sort((a, b) => averages.scores[b.key] - averages.scores[a.key])
   const strongestCategory = ranked[0]?.label ?? null
   const strictestCategory =
     ranked[ranked.length - 1]?.label ?? null
@@ -165,7 +113,7 @@ function getClubRank(
       const memberReviews = reviews.filter(
         (review) => review.user_id === member.user_id
       )
-      const averages = calculateAverages(memberReviews)
+      const averages = averageReviews(memberReviews)
 
       return {
         userId: member.user_id,
@@ -192,6 +140,7 @@ export function buildProfileStats({
   role,
   members,
   reviews,
+  categories,
   proposalCount,
   winningProposalCount,
 }: BuildProfileStatsInput): ProfileStats {
@@ -201,7 +150,7 @@ export function buildProfileStats({
   const userReviews = reviews.filter(
     (review) => review.user_id === userId
   )
-  const averages = calculateAverages(userReviews)
+  const averages = averageReviews(userReviews)
 
   return {
     userId,
@@ -214,7 +163,8 @@ export function buildProfileStats({
     clubRank: getClubRank(userId, members, reviews),
     memberCount: members.length,
     averages,
-    animeTaste: buildAnimeTaste(averages),
+    categories: categories.filter(({ key }) => key in (averages?.scores ?? {})),
+    animeTaste: buildAnimeTaste(averages, categories),
     badges: buildBadges({
       reviewCount: userReviews.length,
       proposalCount,

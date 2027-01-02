@@ -1,3 +1,4 @@
+import { getReviewCategories } from "@/lib/review/categories.mjs"
 import type { ReviewSummary, Season } from "@/lib/types/club"
 
 interface RevealScreenProps {
@@ -33,24 +34,16 @@ export function RevealScreen({
 
       {averages && (
         <div className="grid grid-cols-2 gap-3">
-          {[
-            ["Story", averages.story],
-            ["Visuals", averages.animation],
-            ["Characters", averages.characters],
-            ["Soundtrack", averages.soundtrack],
-            ["World", averages.worldBuilding],
-            ["Pacing", averages.pacing],
-            ["Emotion", averages.emotionalImpact],
-          ].map(([label, score]) => (
+          {getReviewCategories(season.review_categories).map(({ key, label }) => (
             <div
-              key={label}
+              key={key}
               className="rounded-2xl border border-white/10 bg-white/5 p-4"
             >
               <p className="text-xs text-white/50">
                 {label}
               </p>
               <p className="mt-1 text-2xl font-bold text-white">
-                {formatScore(score as number)}
+                {formatScore(averages.scores[key] ?? 0)}
               </p>
             </div>
           ))}

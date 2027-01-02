@@ -4,6 +4,7 @@ import { after } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
 import { notifySeason } from "@/lib/push/server"
+import { getPhasePlan, isVoteRequiredToWatch } from "@/lib/season/phase-plan.mjs"
 import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function updateEpisodeProgress(
@@ -26,7 +27,7 @@ export async function updateEpisodeProgress(
 
   const { data: season } = await supabase
     .from("seasons")
-    .select("id, club_id, status, selected_anime_id")
+    .select("id, club_id, status, selected_anime_id, phase_plan")
     .eq("id", seasonId)
     .maybeSingle()
 
@@ -51,7 +52,8 @@ export async function updateEpisodeProgress(
 
   await assertNotSkipped(supabase, season.id, user.id, season.status)
 
-  // Every member, late joiners included, votes before logging progress.
+  // Every member, late joiners included, votes before logging progress when
+  // the interest vote comes before watching.
   const { data: interestVote } = await supabase
     .from("interest_votes")
     .select("id")
@@ -59,7 +61,7 @@ export async function updateEpisodeProgress(
     .eq("user_id", user.id)
     .maybeSingle()
 
-  if (!interestVote) {
+  if (!interestVote && isVoteRequiredToWatch(getPhasePlan(season.phase_plan))) {
     throw new Error("Submit your interest vote before tracking progress")
   }
 

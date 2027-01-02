@@ -11,12 +11,15 @@ interface ReviewWaitingCardProps {
   seasonId: string
   reviewSummary: ReviewSummary
   isOwner: boolean
+  /** Null when the season ends with the reveal. */
+  nextPhaseTitle: string | null
 }
 
 export function ReviewWaitingCard({
   seasonId,
   reviewSummary,
   isOwner,
+  nextPhaseTitle,
 }: ReviewWaitingCardProps) {
   const router = useRouter()
 
@@ -113,7 +116,9 @@ export function ReviewWaitingCard({
           >
             {isRevealing
               ? "Revealing..."
-              : "Reveal Reviews & Finish Season"}
+              : nextPhaseTitle
+                ? `Reveal Reviews & Open ${nextPhaseTitle}`
+                : "Reveal Reviews & Finish Season"}
           </button>
 
           {!reviewSummary.allSubmitted && (

@@ -69,7 +69,7 @@ export async function revealReviews(
     throw new Error("Failed to reveal reviews.")
   }
 
-  // The RPC reveals the reviews and moves the season to FINISHED atomically.
+  // The RPC reveals the reviews and moves the season on atomically.
   if (
     typeof updatedCount !== "number" ||
     updatedCount < reviewProgress.completedCount

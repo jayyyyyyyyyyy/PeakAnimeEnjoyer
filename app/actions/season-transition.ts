@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server"
 import { notifySeason } from "@/lib/push/server"
 import { getPhaseProgress } from "@/lib/data/participation"
 import { isPhaseComplete } from "@/lib/season/participation.mjs"
+import { getNextPhase, getPhasePlan } from "@/lib/season/phase-plan.mjs"
 import { validateSeasonConfig } from "@/lib/season/season-config.mjs"
 
 export async function startChallenge(
@@ -200,7 +201,7 @@ export async function finishInterestVoting(
   const { data, error } = await supabase
     .from("seasons")
     .update({
-      status: "ACTIVE",
+      status: getNextPhase(getPhasePlan(season.phase_plan), "INTEREST_VOTING"),
     })
     .eq("id", seasonId)
     .select("id,status")
@@ -286,7 +287,7 @@ export async function configureSeason(
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: "Please sign in again." }
 
-  const { data: season } = await supabase.from("seasons").select("id, club_id, status, selected_anime_id").eq("id", seasonId).maybeSingle()
+  const { data: season } = await supabase.from("seasons").select("id, club_id, status, selected_anime_id, phase_plan").eq("id", seasonId).maybeSingle()
   if (!season || season.status !== "CHALLENGE") return { ok: false, error: "Season is not ready to be configured" }
   if (!season.selected_anime_id) return { ok: false, error: "No anime selected for this season yet" }
 
@@ -310,7 +311,7 @@ export async function configureSeason(
     ...(title ? { title } : {}),
     minimum_episodes: minimumEpisodes,
     deadline: new Date(Date.now() + durationDays * 86400000).toISOString(),
-    status: "INTEREST_VOTING",
+    status: getNextPhase(getPhasePlan(season.phase_plan), "CHALLENGE"),
   }).eq("id", seasonId).select("id, status").single()
 
   if (error || !data) return { ok: false, error: "Failed to configure the season" }

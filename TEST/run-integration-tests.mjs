@@ -12,7 +12,8 @@ const cliEnv = {
   ...process.env,
   SUPABASE_EXPERIMENTAL_STACK_ENABLED: "1",
   // Keep the test database separate from a default Supabase stack on 54322.
-  SUPABASE_DB_PORT: "54330",
+  // Override it when the stack of another branch already uses 54330.
+  SUPABASE_DB_PORT: process.env.SUPABASE_DB_PORT || "54330",
 }
 const npx = process.platform === "win32" ? "npx.cmd" : "npx"
 
@@ -72,7 +73,7 @@ run(
 
 run(
   process.execPath,
-  ["--test", "TEST/auth-season.integration.mjs", "TEST/auth-links.integration.mjs", "TEST/push.integration.mjs"],
+  ["--test", "TEST/auth-season.integration.mjs", "TEST/auth-links.integration.mjs", "TEST/push.integration.mjs", "TEST/club-settings.integration.mjs"],
   {
     env: {
       ...cliEnv,

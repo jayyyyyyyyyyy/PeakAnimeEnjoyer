@@ -5,51 +5,44 @@ import { after } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { notifySeason } from "@/lib/push/server"
 import { assertNotSkipped } from "@/lib/data/participation"
+import { areValidScores, getReviewCategories } from "@/lib/review/categories.mjs"
 
 interface SubmitReviewInput {
   seasonId: string
-
-  story: number
-  characters: number
-  animation: number
-  soundtrack: number
-  worldBuilding: number
-  pacing: number
-  emotionalImpact: number
-
+  /** One score from 1 to 10 for each category of the season. */
+  scores: Record<string, number>
   review: string
 }
 
+export type SubmitReviewResult =
+  | { ok: true }
+  | { ok: false; error: string }
+
+const MAX_REVIEW_LENGTH = 1000
+
+// Returns its error instead of throwing it: Next.js hides thrown
+// server-action messages in production, and the form must show them.
 export async function submitReview(
   input: SubmitReviewInput
-) {
+): Promise<SubmitReviewResult> {
   const supabase = await createClient()
 
   const {
     data: { user },
   } = await supabase.auth.getUser()
 
-  if (!user) {
-    throw new Error("Unauthorized")
-  }
+  if (!user) return { ok: false, error: "Please sign in again." }
 
-  const {
-    data: season,
-    error: seasonError,
-  } = await supabase
+  const { data: season } = await supabase
     .from("seasons")
-    .select("*")
+    .select("id, club_id, status, review_categories")
     .eq("id", input.seasonId)
-    .single()
+    .maybeSingle()
 
-  if (seasonError || !season) {
-    throw new Error("Season not found")
-  }
+  if (!season) return { ok: false, error: "Season not found." }
 
   if (season.status !== "REVIEW") {
-    throw new Error(
-      "Season is not in review phase."
-    )
+    return { ok: false, error: "Season is not in review phase." }
   }
 
   const { data: membership } = await supabase
@@ -57,91 +50,55 @@ export async function submitReview(
     .select("user_id")
     .eq("club_id", season.club_id)
     .eq("user_id", user.id)
-    .single()
-
-  if (!membership) {
-    throw new Error(
-      "Only club members can submit a review."
-    )
-  }
-
-  await assertNotSkipped(supabase, season.id, user.id, season.status)
-
-  const { data: existingReview } = await supabase
-    .from("final_reviews")
-    .select("id")
-    .eq("season_id", input.seasonId)
-    .eq("user_id", user.id)
     .maybeSingle()
 
-  if (existingReview) {
-    throw new Error(
-      "Your review is already locked."
-    )
+  if (!membership) {
+    return { ok: false, error: "Only club members can submit a review." }
   }
 
-  const scores = [
-    input.story,
-    input.characters,
-    input.animation,
-    input.soundtrack,
-    input.worldBuilding,
-    input.pacing,
-    input.emotionalImpact,
-  ]
-
-  for (const score of scores) {
-    if (!Number.isInteger(score) || score < 1 || score > 10) {
-      throw new Error(
-        "Scores must be between 1 and 10."
-      )
+  try {
+    await assertNotSkipped(supabase, season.id, user.id, season.status)
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : "Unable to save review.",
     }
   }
 
-  const writtenReview = input.review.trim()
-
-  if (writtenReview.length > 1000) {
-    throw new Error(
-      "Review cannot exceed 1000 characters."
-    )
+  if (!areValidScores(input.scores, getReviewCategories(season.review_categories))) {
+    return { ok: false, error: "Give every category a score from 1 to 10." }
   }
 
-  const overall =
-    scores.reduce((sum, score) => sum + score, 0) /
-    scores.length
+  const review = typeof input.review === "string" ? input.review.trim() : ""
 
-  const { error } = await supabase
-    .from("final_reviews")
-    .insert({
-      season_id: input.seasonId,
-      user_id: user.id,
+  if (review.length > MAX_REVIEW_LENGTH) {
+    return {
+      ok: false,
+      error: `Review cannot exceed ${MAX_REVIEW_LENGTH} characters.`,
+    }
+  }
 
-      story: input.story,
-      characters: input.characters,
-      animation: input.animation,
-      soundtrack: input.soundtrack,
-      world_building: input.worldBuilding,
-      pacing: input.pacing,
-      emotional_impact: input.emotionalImpact,
+  // The database checks the scores again and computes the overall.
+  const { error } = await supabase.from("final_reviews").insert({
+    season_id: season.id,
+    user_id: user.id,
+    scores: input.scores,
+    review: review || null,
+    locked: true,
+    revealed: false,
+  })
 
-      overall,
-      review: writtenReview || null,
-
-      locked: true,
-      revealed: false,
-    })
+  // One review per member and season: the only unique rule on this table.
+  if (error?.code === "23505") {
+    return { ok: false, error: "Your review is already locked." }
+  }
 
   if (error) {
     console.error(error)
-
-    throw new Error(
-      "Unable to save review."
-    )
+    return { ok: false, error: "Unable to save review." }
   }
 
-  after(() => notifySeason(input.seasonId, user.id))
+  after(() => notifySeason(season.id, user.id))
 
-  return {
-    success: true,
-  }
+  return { ok: true }
 }

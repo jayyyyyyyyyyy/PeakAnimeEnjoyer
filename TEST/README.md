@@ -25,6 +25,10 @@ fake anime from `supabase/seed.sql`, and runs:
   Supabase Auth, verifies login and automatic profiles, creates a club, joins
   by invite, then runs proposals, challenge, interest votes, progress, reviews,
   reveal, and finish through the local Supabase API.
+- `club-settings.integration.mjs`: phase order, review categories and the live
+  signal, including two members who write the same review text.
+
+Set `SUPABASE_DB_PORT` if another branch's stack already uses the port.
 
 The integration command uses the local API at `127.0.0.1:54321` and a dedicated
 database port at `54330`; it never targets the hosted project. It resets that
