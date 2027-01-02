@@ -6,7 +6,6 @@ interface HomeHeaderProps {
   }
   season: {
     title: string
-    status: string
   } | null
   membership: {
     role: string
@@ -19,7 +18,7 @@ export function HomeHeader({
   membership,
 }: HomeHeaderProps) {
   return (
-    <header className="flex items-center justify-between pt-4">
+    <header className="flex items-center pt-4">
       <div className="flex items-center gap-3">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#8B5CF6] to-[#F59E0B] flex items-center justify-center">
           <Sparkles className="w-5 h-5 text-white" />
@@ -38,12 +37,6 @@ export function HomeHeader({
             {membership.role}
           </p>
         </div>
-      </div>
-
-      <div className="px-3 py-1.5 rounded-full bg-[#8B5CF6]/20 border border-[#8B5CF6]/30">
-        <span className="text-xs font-medium text-[#8B5CF6]">
-          {season?.status ?? "NO SEASON"}
-        </span>
       </div>
     </header>
   )

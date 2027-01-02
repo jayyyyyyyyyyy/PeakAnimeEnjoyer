@@ -4,6 +4,7 @@ import { Plus, Sparkles, Users } from "lucide-react"
 import { getMyClubsOverview } from "@/lib/data/my-clubs"
 
 import { Button } from "@/components/ui/button"
+import { LiveRefresh } from "@/components/clubs/live-refresh"
 import { ClubCard } from "@/components/clubs/club-card"
 import { AppHeader } from "@/components/home/app-header"
 import { PendingActionsCard } from "@/components/home/pending-actions-card"
@@ -16,7 +17,7 @@ const secondaryButton =
   "h-11 rounded-full border-white/15 bg-white/[0.04] px-6 text-sm font-semibold text-zinc-200 backdrop-blur-xl transition-all duration-300 hover:border-pink-400/40 hover:bg-white/[0.08] hover:text-white"
 
 export default async function MyClubsPage() {
-  const { profile, clubs, pendingActions } = await getMyClubsOverview()
+  const { profile, clubs, pendingActions, activity } = await getMyClubsOverview()
 
   return (
     <main className="relative min-h-screen bg-[#090B14] text-white">
@@ -64,6 +65,7 @@ export default async function MyClubsPage() {
           </section>
         ) : (
           <>
+            <LiveRefresh activity={activity} />
             <div className="mt-8">
               <PendingActionsCard actions={pendingActions} />
             </div>

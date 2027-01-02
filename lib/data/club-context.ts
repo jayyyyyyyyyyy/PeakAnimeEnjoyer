@@ -1,3 +1,5 @@
+import { getActivitySignature } from "@/lib/live/activity.mjs"
+import { averageReviews, mergeCategories } from "@/lib/review/categories.mjs"
 import { buildHallOfFameRankings } from "@/lib/hall-of-fame/build-rankings"
 import { resolveProposers } from "@/lib/hall-of-fame/proposers.mjs"
 import { buildProfileStats } from "@/lib/profile/build-profile-stats"
@@ -21,7 +23,6 @@ import type {
   PhaseProgress,
   ProfileStats,
   ProfileSummary,
-  ReviewAverages,
   ReviewSummary,
   Season,
   SeasonChallenge,
@@ -32,6 +33,7 @@ import type {
 interface RawHallOfFameSeason {
   id: string
   title: string
+  review_categories: unknown
   anime?: SeasonAnime | SeasonAnime[] | null
 }
 
@@ -40,6 +42,8 @@ interface ClubContext {
     id: string
   }
   club: Club
+  /** See LiveRefresh. */
+  activity: string
   membership: Membership
   season: Season | null
   members: ClubMember[]
@@ -58,49 +62,6 @@ interface ClubContext {
   hallOfFameRankings: HallOfFameRankings
   profileStats: ProfileStats
   appNotifications: AppNotification[]
-}
-
-function calculateReviewAverages(
-  reviews: FinalReview[]
-): ReviewAverages | null {
-  if (reviews.length === 0) return null
-
-  const totals = reviews.reduce(
-    (acc, review) => ({
-      overall: acc.overall + review.overall,
-      story: acc.story + review.story,
-      characters: acc.characters + review.characters,
-      animation: acc.animation + review.animation,
-      soundtrack: acc.soundtrack + review.soundtrack,
-      worldBuilding:
-        acc.worldBuilding + review.world_building,
-      pacing: acc.pacing + review.pacing,
-      emotionalImpact:
-        acc.emotionalImpact + review.emotional_impact,
-    }),
-    {
-      overall: 0,
-      story: 0,
-      characters: 0,
-      animation: 0,
-      soundtrack: 0,
-      worldBuilding: 0,
-      pacing: 0,
-      emotionalImpact: 0,
-    }
-  )
-
-  return {
-    overall: totals.overall / reviews.length,
-    story: totals.story / reviews.length,
-    characters: totals.characters / reviews.length,
-    animation: totals.animation / reviews.length,
-    soundtrack: totals.soundtrack / reviews.length,
-    worldBuilding: totals.worldBuilding / reviews.length,
-    pacing: totals.pacing / reviews.length,
-    emotionalImpact:
-      totals.emotionalImpact / reviews.length,
-  }
 }
 
 function emptyReviewSummary(
@@ -126,6 +87,7 @@ async function getHallOfFameRankings(
     .select(`
       id,
       title,
+      review_categories,
       anime:selected_anime_id (
         id,
         title,
@@ -143,6 +105,7 @@ async function getHallOfFameRankings(
       (season) => ({
         id: season.id,
         title: season.title,
+        review_categories: season.review_categories,
         anime: Array.isArray(season.anime)
           ? season.anime[0] ?? null
           : season.anime ?? null,
@@ -200,13 +163,14 @@ async function loadProfileActivity(
 ) {
   const { data: seasons } = await supabase
     .from("seasons")
-    .select("id")
+    .select("id, review_categories")
     .eq("club_id", clubId)
+    .order("created_at", { ascending: false })
 
   const seasonIds = (seasons ?? []).map((season) => season.id as string)
 
   if (seasonIds.length === 0) {
-    return { reviews: [], proposalCount: 0, winningProposalCount: 0 }
+    return { reviews: [], categories: [], proposalCount: 0, winningProposalCount: 0 }
   }
 
   const [{ data: reviews }, { count: proposalCount }, { count: winningProposalCount }] =
@@ -230,6 +194,9 @@ async function loadProfileActivity(
 
   return {
     reviews: (reviews ?? []) as FinalReview[],
+    categories: mergeCategories(
+      (seasons ?? []).map((season) => season.review_categories)
+    ),
     proposalCount: proposalCount ?? 0,
     winningProposalCount: winningProposalCount ?? 0,
   }
@@ -263,12 +230,20 @@ export async function getClubContext(
     { data: club, error: clubError },
   ] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("clubs").select("*").eq("slug", slug).single(),
+    // The activity is read before the data: a change in between shows up as
+    // a newer version and the page catches up.
+    supabase
+      .from("clubs")
+      .select("*, club_activity ( club_id, version )")
+      .eq("slug", slug)
+      .single(),
   ])
 
   if (!user || clubError || !club) {
     return null
   }
+
+  const activity = getActivitySignature([club.club_activity].flat().filter(Boolean))
 
   const [
     { data: membership, error: membershipError },
@@ -336,6 +311,7 @@ export async function getClubContext(
     return {
       user,
       club: club as Club,
+      activity,
       membership: membership as Membership,
       season: null,
       members: memberList,
@@ -511,7 +487,7 @@ const reviewSummary: ReviewSummary = {
     expectedReviewCount > 0 &&
     submittedCount >= expectedReviewCount,
   revealed: revealedReviews.length > 0,
-  averages: calculateReviewAverages(
+  averages: averageReviews(
     revealedReviews.length > 0
       ? revealedReviews
       : reviews
@@ -527,6 +503,7 @@ const reviewSummary: ReviewSummary = {
   return {
     user,
     club: club as Club,
+    activity,
     membership: membership as Membership,
     season,
     members: memberList,

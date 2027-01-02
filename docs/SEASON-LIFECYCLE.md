@@ -5,6 +5,25 @@ state machine driven by server actions. The owner triggers most transitions;
 the app validates them and a Postgres trigger rejects illegal state changes,
 including direct writes outside the app.
 
+## The owner chooses the order
+
+The diagram below is the **default** plan. In **Manage club** (owner only) the
+owner drags the phases, removes them or adds them back. Rules, in
+`lib/season/phase-plan.mjs` and in the database:
+
+- `PROPOSAL` and `CHALLENGE` always come first: they choose the anime.
+- `INTEREST_VOTING`, `ACTIVE` and `REVIEW` can go in any order or be left out;
+  at least one stays, and each appears once.
+- `clubs.phase_plan` is copied into every new season. Saving also changes the
+  open season (`seasons.phase_plan`), but never the phases already started
+  (`PHASE_ALREADY_STARTED`).
+- Every transition goes to the next phase of the season's plan, and to
+  `FINISHED` after the last one. Use `getNextPhase`, never a fixed status.
+- The interest vote is required before tracking episodes only when it comes
+  before `ACTIVE`.
+- Revealing the reviews ends the season only when `REVIEW` is the last phase;
+  otherwise the results are shown while the season goes on.
+
 ## The state machine
 
 ```

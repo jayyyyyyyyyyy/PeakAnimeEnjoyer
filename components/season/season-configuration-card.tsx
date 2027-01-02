@@ -9,6 +9,7 @@ import {
   getMaxSeasonEpisodes,
   validateSeasonConfig,
 } from "@/lib/season/season-config.mjs"
+import { getNextPhase, getPhasePlan, PHASES } from "@/lib/season/phase-plan.mjs"
 import type { Season } from "@/lib/types/club"
 
 const fieldClass =
@@ -30,6 +31,9 @@ export function SeasonConfigurationCard({ season, isOwner }: { season: Season; i
   const [durationDays, setDurationDays] = useState(30)
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const nextPhase = getNextPhase(getPhasePlan(season.phase_plan), "CHALLENGE")
+  const nextPhaseTitle = nextPhase && nextPhase !== "FINISHED" ? PHASES[nextPhase].title : "Season"
 
   const check = validateSeasonConfig({ title, minimumEpisodes, durationDays, animeEpisodes })
 
@@ -107,8 +111,8 @@ export function SeasonConfigurationCard({ season, isOwner }: { season: Season; i
         </label>
       </div>
       {!check.ok ? <p className="text-sm text-amber-300">{check.error}</p> : null}
-      <button onClick={submit} disabled={isSaving || !check.ok} className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 p-3 text-base font-semibold text-white disabled:opacity-60">{isSaving ? "Saving..." : "Start Interest Vote"}</button>
+      <button onClick={submit} disabled={isSaving || !check.ok} className="w-full rounded-xl bg-gradient-to-r from-pink-500 to-fuchsia-500 p-3 text-base font-semibold text-white disabled:opacity-60">{isSaving ? "Saving..." : `Start ${nextPhaseTitle}`}</button>
       {error && <p role="alert" className="text-base text-red-400">{error}</p>}
-    </div> : <p className="mt-4 text-base text-white/60">The club owner is setting the season details before the interest vote.</p>}
+    </div> : <p className="mt-4 text-base text-white/60">The club owner is setting the season details before the next phase.</p>}
   </div>
 }

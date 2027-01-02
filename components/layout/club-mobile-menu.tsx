@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { LayoutGrid, LogOut, Settings, User } from "lucide-react"
+import { LayoutGrid, LogOut, Settings, SlidersHorizontal, User } from "lucide-react"
 
 import { signOutOfDevice } from "@/lib/push/client"
 import { getInitials } from "@/lib/home/club-overview.mjs"
@@ -18,13 +18,15 @@ import {
 interface ClubMobileMenuProps {
   username: string
   onOpenProfile: () => void
+  /** Owner only. */
+  onOpenManage?: () => void
 }
 
 /**
  * Account menu for the club page on phones, where the sidebar is hidden.
  * Profile lives here instead of in the bottom bar.
  */
-export function ClubMobileMenu({ username, onOpenProfile }: ClubMobileMenuProps) {
+export function ClubMobileMenu({ username, onOpenProfile, onOpenManage }: ClubMobileMenuProps) {
   const [isLoggingOut, setIsLoggingOut] = useState(false)
 
   async function handleLogout() {
@@ -50,6 +52,11 @@ export function ClubMobileMenu({ username, onOpenProfile }: ClubMobileMenuProps)
         <DropdownMenuItem onSelect={onOpenProfile}>
           <User className="h-4 w-4" /> Profile
         </DropdownMenuItem>
+        {onOpenManage ? (
+          <DropdownMenuItem onSelect={onOpenManage}>
+            <SlidersHorizontal className="h-4 w-4" /> Manage club
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem asChild>
           <Link href="/my-clubs"><LayoutGrid className="h-4 w-4" /> My Clubs</Link>
         </DropdownMenuItem>

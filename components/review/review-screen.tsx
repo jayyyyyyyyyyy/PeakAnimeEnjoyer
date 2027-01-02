@@ -1,4 +1,4 @@
-import type { Season } from "@/lib/types/club"
+import type { ReviewCategory, Season } from "@/lib/types/club"
 import { AnimeScoreCard } from "./anime-score-card"
 import { ReviewCard } from "./review-card"
 import {
@@ -16,26 +16,9 @@ import {
 interface ReviewScreenProps {
   season: Season
 
-  story: number
-  setStory: (v: number) => void
-
-  characters: number
-  setCharacters: (v: number) => void
-
-  animation: number
-  setAnimation: (v: number) => void
-
-  soundtrack: number
-  setSoundtrack: (v: number) => void
-
-  worldBuilding: number
-  setWorldBuilding: (v: number) => void
-
-  pacing: number
-  setPacing: (v: number) => void
-
-  emotionalImpact: number
-  setEmotionalImpact: (v: number) => void
+  categories: ReviewCategory[]
+  scores: Record<string, number>
+  onScoreChange: (key: string, score: number) => void
 
   review: string
   setReview: (value: string) => void
@@ -48,26 +31,9 @@ interface ReviewScreenProps {
 export function ReviewScreen({
   season,
 
-  story,
-  setStory,
-
-  characters,
-  setCharacters,
-
-  animation,
-  setAnimation,
-
-  soundtrack,
-  setSoundtrack,
-
-  worldBuilding,
-  setWorldBuilding,
-
-  pacing,
-  setPacing,
-
-  emotionalImpact,
-  setEmotionalImpact,
+  categories,
+  scores,
+  onScoreChange,
 
   review,
   setReview,
@@ -93,20 +59,9 @@ export function ReviewScreen({
       </div>
 
       <AnimeScoreCard
-        story={story}
-        setStory={setStory}
-        characters={characters}
-        setCharacters={setCharacters}
-        animation={animation}
-        setAnimation={setAnimation}
-        soundtrack={soundtrack}
-        setSoundtrack={setSoundtrack}
-        worldBuilding={worldBuilding}
-        setWorldBuilding={setWorldBuilding}
-        pacing={pacing}
-        setPacing={setPacing}
-        emotionalImpact={emotionalImpact}
-        setEmotionalImpact={setEmotionalImpact}
+        categories={categories}
+        scores={scores}
+        onScoreChange={onScoreChange}
       />
 
       <ReviewCard

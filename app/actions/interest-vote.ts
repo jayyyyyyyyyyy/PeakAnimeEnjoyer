@@ -4,6 +4,7 @@ import { after } from "next/server"
 
 import { createClient } from "@/lib/supabase/server"
 import { notifySeason } from "@/lib/push/server"
+import { getPhasePlan, isVoteRequiredToWatch } from "@/lib/season/phase-plan.mjs"
 import { assertNotSkipped } from "@/lib/data/participation"
 
 export async function submitInterestVote(
@@ -26,7 +27,7 @@ export async function submitInterestVote(
 
   const { data: season } = await supabase
     .from("seasons")
-    .select("id,club_id,status,selected_anime_id")
+    .select("id,club_id,status,selected_anime_id,phase_plan")
     .eq("id", seasonId)
     .single()
 
@@ -36,7 +37,8 @@ export async function submitInterestVote(
 
   if (
     season.status !== "INTEREST_VOTING" &&
-    season.status !== "ACTIVE"
+    // Late joiners vote while the club watches, if the vote came first.
+    !(season.status === "ACTIVE" && isVoteRequiredToWatch(getPhasePlan(season.phase_plan)))
   ) {
     throw new Error("Season is not accepting interest votes")
   }
@@ -99,7 +101,7 @@ export async function submitInterestVote(
     throw new Error("Failed to submit interest vote")
   }
 
-  // The last vote starts the season (database trigger).
+  // The last vote opens the next phase (database trigger).
   after(() => notifySeason(seasonId, user.id))
 
   return data

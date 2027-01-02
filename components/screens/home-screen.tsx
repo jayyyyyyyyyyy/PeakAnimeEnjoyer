@@ -26,6 +26,8 @@ import type {
   SeasonChallenge,
   SeasonParticipant,
 } from "@/lib/types/club"
+import { getReviewCategories } from "@/lib/review/categories.mjs"
+import { getNextPhase, getPhasePlan, isVoteRequiredToWatch, PHASES } from "@/lib/season/phase-plan.mjs"
 import { SKIPPABLE_PHASES } from "@/lib/season/participation.mjs"
 import { ParticipantSkipCard } from "@/components/season/participant-skip-card"
 import { updateEpisodeProgress } from "@/app/actions/progress"
@@ -146,13 +148,12 @@ const [episodesWatched, setEpisodesWatched] =
   }
 }
 
-const [story, setStory] = useState(5)
-const [characters, setCharacters] = useState(5)
-const [animation, setAnimation] = useState(5)
-const [soundtrack, setSoundtrack] = useState(5)
-const [worldBuilding, setWorldBuilding] = useState(5)
-const [pacing, setPacing] = useState(5)
-const [emotionalImpact, setEmotionalImpact] = useState(5)
+// Scores by category key; a category not touched yet counts as 5.
+const [scores, setScores] = useState<Record<string, number>>({})
+const categories = getReviewCategories(season?.review_categories)
+const currentScores = Object.fromEntries(
+  categories.map(({ key }) => [key, scores[key] ?? 5])
+)
 
 const [review, setReview] = useState("")
 const [isSubmittingReview, setIsSubmittingReview] =
@@ -160,18 +161,6 @@ const [isSubmittingReview, setIsSubmittingReview] =
 
 const [isFinishingVoting, setIsFinishingVoting] = useState(false)
 const [finishVotingError, setFinishVotingError] = useState<string | null>(null)
-
-useEffect(() => {
-  if (season?.status !== "ACTIVE") return
-
-  const interval = setInterval(() => {
-    if (document.visibilityState === "visible") {
-      router.refresh()
-    }
-  }, 20000)
-
-  return () => clearInterval(interval)
-}, [season?.status, router])
 
 async function handleFinishInterestVoting() {
   if (!season?.id) {
@@ -274,19 +263,16 @@ async function handleSubmitReview() {
   try {
     setIsSubmittingReview(true)
 
-    await submitReview({
+    const result = await submitReview({
       seasonId: season.id,
-
-      story,
-      characters,
-      animation,
-      soundtrack,
-      worldBuilding,
-      pacing,
-      emotionalImpact,
-
+      scores: currentScores,
       review,
     })
+
+    if (!result.ok) {
+      alert(result.error)
+      return
+    }
 
     router.refresh()
 
@@ -347,8 +333,18 @@ const finishedAverages =
   season?.status === "FINISHED" && reviewSummary.revealed
     ? reviewSummary.averages
     : null
+// Reviews revealed while other phases are still to come.
+const earlyAverages =
+  season && season.status !== "FINISHED" && reviewSummary.revealed
+    ? reviewSummary.averages
+    : null
+const phasePlan = getPhasePlan(season?.phase_plan)
+const voteRequired = isVoteRequiredToWatch(phasePlan)
 const canTrackProgress =
-  season?.status === "ACTIVE" && !!interestVote && !currentUserSkipped
+  season?.status === "ACTIVE" && (!!interestVote || !voteRequired) && !currentUserSkipped
+const nextPhase = season ? getNextPhase(phasePlan, season.status) : null
+const nextPhaseTitle =
+  nextPhase && nextPhase !== "FINISHED" ? PHASES[nextPhase].title : null
 
   return (
     <div className="space-y-6 px-4 pb-24 lg:px-0 lg:pb-10">
@@ -378,24 +374,16 @@ const canTrackProgress =
       seasonId={season.id}
       reviewSummary={reviewSummary}
       isOwner={membership.role === "OWNER"}
+      nextPhaseTitle={nextPhaseTitle}
     />
   ) : (
     <ReviewScreen
       season={season}
-      story={story}
-      setStory={setStory}
-      characters={characters}
-      setCharacters={setCharacters}
-      animation={animation}
-      setAnimation={setAnimation}
-      soundtrack={soundtrack}
-      setSoundtrack={setSoundtrack}
-      worldBuilding={worldBuilding}
-      setWorldBuilding={setWorldBuilding}
-      pacing={pacing}
-      setPacing={setPacing}
-      emotionalImpact={emotionalImpact}
-      setEmotionalImpact={setEmotionalImpact}
+      categories={categories}
+      scores={currentScores}
+      onScoreChange={(key, score) =>
+        setScores((current) => ({ ...current, [key]: score }))
+      }
       review={review}
       setReview={setReview}
       onSubmit={handleSubmitReview}
@@ -457,10 +445,10 @@ const canTrackProgress =
               setEpisodesWatched={setEpisodesWatched}
               handleSaveProgress={handleSaveProgress}
             />
-            <SeasonResultsCard season={season} averages={finishedAverages} />
+            <SeasonResultsCard season={season} averages={finishedAverages} categories={categories} />
           </div>
 
-          <SeasonReviews reviews={reviewSummary.reviews} />
+          <SeasonReviews reviews={reviewSummary.reviews} categories={categories} />
 
           <MembersPreviewCard
             members={members}
@@ -497,6 +485,7 @@ const canTrackProgress =
             isSkipped={currentUserSkipped}
             challenge={challenge}
             interestVote={interestVote}
+            voteRequired={voteRequired}
             progress={progress}
             voteScore={voteScore}
             setVoteScore={setVoteScore}
@@ -512,6 +501,13 @@ const canTrackProgress =
             handleFinishInterestVoting={handleFinishInterestVoting}
           />
 
+          {season && earlyAverages && (
+            <>
+              <SeasonResultsCard season={season} averages={earlyAverages} categories={categories} />
+              <SeasonReviews reviews={reviewSummary.reviews} categories={categories} />
+            </>
+          )}
+
         </div>
 
         <div className="mt-6 space-y-6 lg:mt-0">
@@ -524,6 +520,7 @@ const canTrackProgress =
               memberCount={participatingProgress.length}
               everyoneFinished={everyoneFinished}
               isOwner={membership.role === "OWNER"}
+              nextPhaseTitle={nextPhaseTitle}
               onFinishSeason={handleFinishSeason}
             />
 

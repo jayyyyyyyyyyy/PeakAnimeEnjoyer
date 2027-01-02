@@ -69,6 +69,7 @@ export default async function ClubPage({
   return (
     <AnimeClubApp
       club={context.club}
+      activity={context.activity}
       membership={context.membership}
       season={context.season}
       members={context.members ?? []}

@@ -130,7 +130,7 @@ describe("participation is wired through actions and UI", () => {
   it("shows skip controls to the owner and the late interest vote in ACTIVE", async () => {
     const home = await source("../components/screens/home-screen.tsx")
     assert.match(home, /<ParticipantSkipCard/)
-    assert.match(home, /season\?\.status === "ACTIVE" && !!interestVote && !currentUserSkipped/)
+    assert.match(home, /season\?\.status === "ACTIVE" && \(!!interestVote \|\| !voteRequired\) && !currentUserSkipped/)
 
     const status = await source("../components/season/season-status-card.tsx")
     assert.doesNotMatch(status, /progress\?\.episodes_watched \?\? 0\) > 0/)

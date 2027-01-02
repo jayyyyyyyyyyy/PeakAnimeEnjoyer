@@ -12,27 +12,12 @@ import {
 import type {
   ProfileBadge,
   ProfileStats,
-  ReviewAverages,
 } from "@/lib/types/club"
 import { cn } from "@/lib/utils"
 
 interface ProfileScreenProps {
   profileStats: ProfileStats
 }
-
-const categories: Array<{
-  label: string
-  value: keyof ReviewAverages
-}> = [
-  { label: "Overall", value: "overall" },
-  { label: "Story", value: "story" },
-  { label: "Visuals", value: "animation" },
-  { label: "Characters", value: "characters" },
-  { label: "Soundtrack", value: "soundtrack" },
-  { label: "World", value: "worldBuilding" },
-  { label: "Pacing", value: "pacing" },
-  { label: "Emotion", value: "emotionalImpact" },
-]
 
 const badgeToneClasses: Record<ProfileBadge["tone"], string> = {
   gold: "border-[#F59E0B]/30 bg-[#F59E0B]/10 text-[#F59E0B]",
@@ -77,6 +62,14 @@ export function ProfileScreen({
   const earnedBadges = profileStats.badges.filter(
     (badge) => badge.earned
   )
+  const tasteStats = [
+    { key: "overall", label: "Overall", score: profileStats.averages?.overall },
+    ...profileStats.categories.map(({ key, label }) => ({
+      key,
+      label,
+      score: profileStats.averages?.scores[key],
+    })),
+  ]
 
   return (
     <div className="pb-24 px-4 space-y-6">
@@ -180,18 +173,16 @@ export function ProfileScreen({
         </h3>
 
         <div className="grid grid-cols-2 gap-3">
-          {categories.map((category) => (
+          {tasteStats.map((category) => (
             <div
-              key={category.value}
+              key={category.key}
               className="rounded-2xl border border-white/10 bg-white/5 p-4"
             >
               <p className="text-xs text-white/50">
                 {category.label}
               </p>
               <p className="mt-1 text-2xl font-bold text-white">
-                {formatScore(
-                  profileStats.averages?.[category.value]
-                )}
+                {formatScore(category.score)}
               </p>
             </div>
           ))}

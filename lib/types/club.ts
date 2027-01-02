@@ -15,6 +15,13 @@ export interface Club {
   slug: string
   invite_code?: string
   created_by?: string
+  phase_plan?: SeasonStatus[]
+  review_categories?: ReviewCategory[]
+}
+
+export interface ReviewCategory {
+  key: string
+  label: string
 }
 
 export interface SeasonAnime {
@@ -35,6 +42,8 @@ export interface Season {
   minimum_episodes: number
   deadline?: string | null
   created_at?: string
+  phase_plan?: SeasonStatus[]
+  review_categories?: ReviewCategory[]
 }
 
 export interface Membership {
@@ -135,13 +144,8 @@ export interface FinalReview {
   id: string
   season_id: string
   user_id: string
-  story: number
-  characters: number
-  animation: number
-  soundtrack: number
-  world_building: number
-  pacing: number
-  emotional_impact: number
+  /** One score per category key. */
+  scores: Record<string, number>
   overall: number
   review: string | null
   locked: boolean
@@ -154,13 +158,7 @@ export interface FinalReview {
 
 export interface ReviewAverages {
   overall: number
-  story: number
-  characters: number
-  animation: number
-  soundtrack: number
-  worldBuilding: number
-  pacing: number
-  emotionalImpact: number
+  scores: Record<string, number>
 }
 
 export interface ReviewSummary {
@@ -172,20 +170,11 @@ export interface ReviewSummary {
   revealed: boolean
   averages: ReviewAverages | null
 }
-export type HallOfFameCategory =
-  | "overall"
-  | "story"
-  | "characters"
-  | "animation"
-  | "soundtrack"
-  | "worldBuilding"
-  | "pacing"
-  | "emotionalImpact"
-
 export interface HallOfFameSeason {
   id: string
   title: string
   anime?: SeasonAnime | null
+  review_categories?: unknown
   proposerName?: string | null
 }
 
@@ -200,10 +189,11 @@ export interface HallOfFameEntry {
   averages: ReviewAverages
 }
 
-export type HallOfFameRankings = Record<
-  HallOfFameCategory,
-  HallOfFameEntry[]
->
+export interface HallOfFameRankings {
+  /** Every category used by the club's finished seasons. */
+  categories: ReviewCategory[]
+  entries: HallOfFameEntry[]
+}
 export interface ProfileBadge {
   name: string
   description: string
@@ -228,6 +218,7 @@ export interface ProfileStats {
   clubRank: number | null
   memberCount: number
   averages: ReviewAverages | null
+  categories: ReviewCategory[]
   animeTaste: AnimeTaste
   badges: ProfileBadge[]
 }

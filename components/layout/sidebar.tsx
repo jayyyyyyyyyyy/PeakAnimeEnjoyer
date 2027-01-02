@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Home, Users, Trophy, User, LayoutGrid, History } from "lucide-react"
+import { ArrowLeft, Home, Users, Trophy, User, History, SlidersHorizontal } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { LogoutButton } from "@/components/auth/logout-button"
 
@@ -16,6 +16,7 @@ interface SidebarProps {
   onTabChange: (tab: string) => void
   currentClubSlug: string
   userClubs: SidebarClub[]
+  isOwner: boolean
   className?: string
 }
 
@@ -26,6 +27,8 @@ const NAV_TABS = [
   { id: "history", icon: History, label: "History" },
   { id: "profile", icon: User, label: "Profile" },
 ]
+
+const MANAGE_TAB = { id: "manage", icon: SlidersHorizontal, label: "Manage club" }
 
 function clubInitials(name: string) {
   return name
@@ -41,6 +44,7 @@ export function Sidebar({
   onTabChange,
   currentClubSlug,
   userClubs,
+  isOwner,
   className,
 }: SidebarProps) {
   return (
@@ -80,38 +84,17 @@ export function Sidebar({
 
           <Link
             href="/my-clubs"
-            title="All clubs"
             aria-label="All clubs"
-            className="
-              flex
-              h-11
-              w-11
-              items-center
-              justify-center
-
-              rounded-2xl
-
-              border
-              border-white/10
-              bg-white/[0.03]
-
-              text-zinc-400
-
-              transition-all
-              duration-300
-
-              hover:rounded-xl
-              hover:border-pink-400/40
-              hover:text-pink-300
-            "
+            className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.03] text-sm font-medium text-zinc-300 transition-all duration-300 hover:border-pink-400/40 hover:text-pink-300"
           >
-            <LayoutGrid className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4" />
+            All clubs
           </Link>
         </div>
 
         {/* Nav */}
         <nav className="flex-1 space-y-1 px-3 py-5">
-          {NAV_TABS.map((tab) => {
+          {(isOwner ? [...NAV_TABS, MANAGE_TAB] : NAV_TABS).map((tab) => {
             const Icon = tab.icon
             const isActive = activeTab === tab.id
 

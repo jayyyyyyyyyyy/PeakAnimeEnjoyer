@@ -1,6 +1,9 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
+import { ArrowLeft } from "lucide-react"
+import { LiveRefresh } from "@/components/clubs/live-refresh"
 import { BottomNav } from "@/components/bottom-nav"
 import { Sidebar } from "@/components/layout/sidebar"
 import { ClubMobileMenu } from "@/components/layout/club-mobile-menu"
@@ -9,6 +12,7 @@ import { MembersScreen } from "@/components/screens/members-screen"
 import { HallOfFameScreen } from "@/components/screens/hall-of-fame-screen"
 import { ProfileScreen } from "@/components/screens/profile-screen"
 import { ActionModal } from "@/components/action-modal"
+import { ManageScreen } from "@/components/screens/manage-screen"
 import { HistoryScreen } from "@/components/screens/history-screen"
 import type {
   AnimeProposal,
@@ -36,6 +40,7 @@ interface SidebarClub {
 
 interface AnimeClubAppProps {
   club: Club
+  activity: string
   membership: Membership
   season: Season | null
   members: ClubMember[]
@@ -58,6 +63,7 @@ interface AnimeClubAppProps {
 
 export default function AnimeClubApp({
   club,
+  activity,
   membership,
   season,
   members,
@@ -83,6 +89,8 @@ export default function AnimeClubApp({
   const currentUsername =
     members.find((member) => member.user_id === membership.user_id)?.profiles?.username ?? "Me"
 
+  const isOwner = membership.role === "OWNER"
+
   const handleTabChange = (tab: string) => {
     if (tab === "action") {
       setShowActionModal(true)
@@ -97,22 +105,34 @@ export default function AnimeClubApp({
       {/* overflow-x-clip, not hidden: hidden makes <main> a scroll container
           and the sticky sidebar would scroll away with the page. */}
 
+      <LiveRefresh clubId={club.id} activity={activity} />
+
       <Sidebar
         className="hidden lg:flex"
         activeTab={activeTab}
         onTabChange={handleTabChange}
         currentClubSlug={club.slug}
         userClubs={userClubs}
+        isOwner={isOwner}
       />
 
       <div className="min-h-screen flex-1">
         <div className="mx-auto max-w-lg lg:max-w-7xl lg:px-10">
 
-          {/* Phones have no sidebar: account menu, with Profile, top right. */}
-          <div className="flex justify-end px-4 pt-3 lg:hidden">
+          {/* Phones have no sidebar: back to the clubs on the left, account
+              menu with Profile on the right. */}
+          <div className="flex items-center justify-between px-4 pt-3 lg:hidden">
+            <Link
+              href="/my-clubs"
+              className="flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-4 text-sm font-medium text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              All clubs
+            </Link>
             <ClubMobileMenu
               username={currentUsername}
               onOpenProfile={() => setActiveTab("profile")}
+              onOpenManage={isOwner ? () => setActiveTab("manage") : undefined}
             />
           </div>
 
@@ -148,6 +168,10 @@ export default function AnimeClubApp({
 
           {activeTab === "history" && (
             <HistoryScreen clubId={club.id} />
+          )}
+
+          {activeTab === "manage" && isOwner && (
+            <ManageScreen club={club} season={season} />
           )}
 
           {activeTab === "profile" && (
